@@ -6,15 +6,24 @@ export interface GameDef {
   title: string;
   description: string;
   domain: Domain;
+  /** What it trains, a one-line pitch for the elder, rough length and card colour (shown by the frontend as-is). */
+  trains: string;
+  blurb: string;
+  minutes: number;
+  hue: 'violet' | 'rose' | 'amber' | 'teal' | 'sky' | 'lime';
   levels: { level: number; [setting: string]: number }[];
 }
 
 export const GAMES: GameDef[] = [
   {
     id: 'memory-match',
-    title: 'Memory match',
+    title: 'Memory Match',
     description: 'Find the pairs',
     domain: 'memory',
+    trains: 'Short-term memory',
+    blurb: 'Turn the cards and find the pairs.',
+    minutes: 5,
+    hue: 'violet',
     levels: [
       { level: 1, pairs: 2, revealMs: 3000 },
       { level: 2, pairs: 3, revealMs: 2500 },
@@ -28,6 +37,10 @@ export const GAMES: GameDef[] = [
     title: 'Who is this?',
     description: 'Family faces',
     domain: 'recognition',
+    trains: 'Recognition',
+    blurb: 'Look at a family photo and say the name.',
+    minutes: 4,
+    hue: 'rose',
     levels: [
       { level: 1, choices: 2, rounds: 4 },
       { level: 2, choices: 2, rounds: 6 },
@@ -38,9 +51,13 @@ export const GAMES: GameDef[] = [
   },
   {
     id: 'my-day',
-    title: 'My day',
+    title: 'My Day',
     description: 'Put the routine in order',
     domain: 'routine',
+    trains: 'Routine recall',
+    blurb: 'Put the morning in the right order.',
+    minutes: 5,
+    hue: 'amber',
     levels: [
       { level: 1, steps: 2 },
       { level: 2, steps: 3 },
@@ -51,9 +68,13 @@ export const GAMES: GameDef[] = [
   },
   {
     id: 'sounds-of-home',
-    title: 'Sounds of home',
+    title: 'Sounds of Home',
     description: 'Which sound is it?',
     domain: 'attention',
+    trains: 'Attention, reminiscence',
+    blurb: 'Listen and guess: rain, temple bell, the market…',
+    minutes: 6,
+    hue: 'teal',
     levels: [
       { level: 1, choices: 2, plays: 3 },
       { level: 2, choices: 3, plays: 3 },

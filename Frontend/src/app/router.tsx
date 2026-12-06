@@ -14,6 +14,7 @@ import { CaregiverFamily, CaregiverReport, CaregiverSchedule, CaregiverSettings 
 import { CaregiverLayout } from '../features/caregiver/CaregiverLayout';
 import { CaregiverAlerts, CaregiverOverview, CaregiverTeam } from '../features/caregiver/CaregiverPages';
 import { HealthWorkerLayout, HealthWorkerPatients } from '../features/healthworker/HealthWorkerView';
+import { AdminContent, AdminLayout, AdminSystem } from '../features/admin/AdminView';
 
 /** Opt into React Router v7 behaviour now, so the upgrade is a no-op. */
 export const ROUTER_FUTURE = { v7_startTransition: true, v7_relativeSplatPath: true } as const;
@@ -49,6 +50,12 @@ export const App = () => (
       {/* Health worker view */}
       <Route element={<HealthWorkerLayout />}>
         <Route path="/healthworker" element={<HealthWorkerPatients />} />
+      </Route>
+      {/* Admin */}
+      <Route element={<AdminLayout />}>
+        <Route path="/admin" element={<HealthWorkerPatients />} />
+        <Route path="/admin/content" element={<AdminContent />} />
+        <Route path="/admin/system" element={<AdminSystem />} />
       </Route>
     </Route>
 

@@ -1,7 +1,7 @@
 /** Shared types and the fixed games catalogue. All user data comes from the API (see lib/data.ts). */
 
 export type ScheduleKind = 'medicine' | 'water' | 'meal' | 'walk';
-export type ScheduleStatus = 'done' | 'next' | 'later' | 'snoozed';
+export type ScheduleStatus = 'done' | 'next' | 'later' | 'snoozed' | 'missed';
 
 export interface ScheduleItem {
   id: string;
@@ -30,10 +30,13 @@ export interface FamilyMember {
   place: string;
   hue: Hue;
   memory: string;
-  /** Object URL of a photo the caregiver added (demo only, lost on refresh). */
+  /** Signed photo URL from the API (Cloudinary). */
   photo?: string;
+  /** Signed URL of a recorded voice greeting, if the family uploaded one. */
+  voice?: string;
 }
 
+/** A game as the API describes it for this patient: copy, colour, current level and that level's settings. */
 export interface Game {
   id: string;
   title: string;
@@ -41,15 +44,11 @@ export interface Game {
   blurb: string;
   minutes: number;
   hue: Hue;
+  level: number;
+  settings: Record<string, number>;
+  playedToday: boolean;
+  suggested: boolean;
 }
-
-export const games: Game[] = [
-  { id: 'memory-match', title: 'Memory Match', trains: 'Short-term memory', blurb: 'Turn the cards and find the pairs.', minutes: 5, hue: 'violet' },
-  { id: 'who-is-this', title: 'Who is this?', trains: 'Recognition', blurb: 'Look at a family photo and say the name.', minutes: 4, hue: 'rose' },
-  { id: 'my-day', title: 'My Day', trains: 'Routine recall', blurb: 'Put the morning in the right order.', minutes: 5, hue: 'amber' },
-  { id: 'sounds-of-home', title: 'Sounds of Home', trains: 'Attention, reminiscence', blurb: 'Listen and guess: rain, temple bell, the market…', minutes: 6, hue: 'teal' },
-];
-
 
 export type AlertLevel = 'urgent' | 'warn' | 'info';
 export interface CareAlert {

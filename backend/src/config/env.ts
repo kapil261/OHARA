@@ -50,7 +50,18 @@ const schema = z.object({
   BHASHINI_API_KEY: z.string().optional(),
   BHASHINI_PIPELINE_ID: z.string().default('64392f96daac500b55c543cd'),
 
-  // SMS via MSG91 (DLT-approved Flow templates). Blank = SMS disabled.
+  // SMS provider: smsgate (your own Android phone, free), msg91 (DLT templates), or blank = auto
+  // (smsgate if its credentials are set, else msg91 if set, else SMS is printed to the console in dev).
+  SMS_PROVIDER: z.enum(['smsgate', 'msg91']).optional().or(z.literal('').transform(() => undefined)),
+  // SMS Gateway for Android (https://sms-gate.app). Cloud: https://api.sms-gate.app/3rdparty/v1
+  // Local server mode: http://<phone-ip>:8080   Private server: https://your-host/api/3rdparty/v1
+  SMSGATE_URL: z.string().default('https://api.sms-gate.app/3rdparty/v1'),
+  SMSGATE_USERNAME: z.string().optional(),
+  SMSGATE_PASSWORD: z.string().optional(),
+  // Optional: SIM slot (1 or 2) and device id when the account has several phones.
+  SMSGATE_SIM_NUMBER: z.coerce.number().int().min(1).max(3).optional().or(z.literal('').transform(() => undefined)),
+  SMSGATE_DEVICE_ID: z.string().optional(),
+  // SMS via MSG91 (DLT-approved Flow templates).
   MSG91_AUTH_KEY: z.string().optional(),
   MSG91_SENDER_ID: z.string().optional(),
   MSG91_OTP_TEMPLATE_ID: z.string().optional(),
@@ -80,13 +91,21 @@ export const env = parsed.data;
 export const isProd = env.NODE_ENV === 'production';
 export const isTest = env.NODE_ENV === 'test';
 
+const smsGateReady = Boolean(env.SMSGATE_USERNAME && env.SMSGATE_PASSWORD);
+const msg91Ready = Boolean(env.MSG91_AUTH_KEY && env.MSG91_OTP_TEMPLATE_ID);
+/** The SMS provider in use, or null when SMS is not configured. */
+export const smsProvider: 'smsgate' | 'msg91' | null =
+  env.SMS_PROVIDER === 'smsgate' ? (smsGateReady ? 'smsgate' : null)
+  : env.SMS_PROVIDER === 'msg91' ? (msg91Ready ? 'msg91' : null)
+  : smsGateReady ? 'smsgate' : msg91Ready ? 'msg91' : null;
+
 // Production must fail fast on unsafe config instead of running half-secured.
 const prodErrors: string[] = [];
 if (isProd) {
   if (env.JWT_SECRET.startsWith('dev-only') || env.JWT_SECRET.length < 32) prodErrors.push('JWT_SECRET must be set to at least 32 characters.');
   if (env.ML_URL && (!env.ML_API_KEY || env.ML_API_KEY.startsWith('dev-only'))) prodErrors.push('ML_API_KEY must be set when ML_URL is configured.');
   // Without a delivery channel nobody can receive a sign-in code, and the dev console fallback would leak codes into logs.
-  if (!env.SMTP_HOST && !env.MSG91_AUTH_KEY) prodErrors.push('SMTP_HOST or MSG91_AUTH_KEY must be set in production (sign-in codes need a delivery channel).');
+  if (!env.SMTP_HOST && !smsProvider) prodErrors.push('SMTP_HOST or an SMS provider (SMSGATE_* or MSG91_*) must be set in production (sign-in codes need a delivery channel).');
   if (!env.DATABASE_URL) prodErrors.push('DATABASE_URL must be set in production.');
 }
 if (prodErrors.length) {
@@ -100,5 +119,5 @@ export const features = {
   push: Boolean(env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY),
   bhashini: Boolean(env.BHASHINI_USER_ID && env.BHASHINI_API_KEY),
   ml: Boolean(env.ML_URL),
-  sms: Boolean(env.MSG91_AUTH_KEY && env.MSG91_OTP_TEMPLATE_ID),
+  sms: smsProvider !== null,
 };

@@ -50,8 +50,12 @@ const memberDto = (m: MemberRow) => ({
   isOwner: m.isOwner,
 });
 
-teamRouter.get('/patients/:patientId/team', requireAuth, requireUser, requirePatientAccess('view'), async (req, res) => {
+teamRouter.get('/patients/:patientId/team', requireAuth, requirePatientAccess('view', { device: true }), async (req, res) => {
   const rows = await prisma.careTeamMember.findMany({ where: { patientId: req.access!.patientId }, include: { user: true }, orderBy: [{ isOwner: 'desc' }, { createdAt: 'asc' }] });
+  // The elder's phone only needs names and roles (shown on the SOS screen), never contact details or permissions.
+  if (req.access!.viaDevice) {
+    return res.json(rows.map((m) => ({ id: m.id, name: userLabel(m.user), role: memberDto(m).role, memberRole: m.memberRole, hue: m.hue, isOwner: m.isOwner, permissions: [] })));
+  }
   res.json(rows.map(memberDto));
 });
 

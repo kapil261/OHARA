@@ -4,7 +4,7 @@ import { setStatus, useSchedule } from '../../lib/data';
 import { useUiStore } from '../../store/uiStore';
 import { KindBadge, StatusChip, nextItem } from './schedule-ui';
 
-/** Reminders: today's routine. Done / Later change the state everywhere (demo store). */
+/** Reminders: today's routine from the API. Done / Later are saved on the server, so the family sees them too. */
 export const RemindersPage = () => {
   const { schedule } = useSchedule();
   const ring = useUiStore((s) => s.ring);

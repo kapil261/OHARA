@@ -1,7 +1,6 @@
 import { Link } from 'react-router-dom';
 import { HUE, Icon, Page, PageHeader } from '../../components/ui';
-import { games } from '../../lib/models';
-import { useSessions } from '../../lib/data';
+import { useGames } from '../../lib/data';
 
 const GAME_ICON: Record<string, (p: { className?: string }) => JSX.Element> = {
   'memory-match': Icon.Grid,
@@ -10,18 +9,18 @@ const GAME_ICON: Record<string, (p: { className?: string }) => JSX.Element> = {
   'sounds-of-home': Icon.Speaker,
 };
 
-/** Play: the four games as big cards. "Played today" shows as a leaf — never a score. */
+/** Play: the games from the API as big cards. "Played today" shows as a leaf — never a score; the backend picks "suggested". */
 export const PlayPage = () => {
-  const { sessions } = useSessions();
-  const played = new Set(sessions.map((x) => x.gameId));
+  const { games, loading } = useGames();
 
   return (
     <Page>
       <PageHeader eyebrow="Play" title="Pick a game" lead="Short, gentle games that keep your memories green. There is no wrong answer — we will help you along." />
 
+      {loading && <p className="text-lg text-ohara-muted">Getting your games ready…</p>}
       <ul className="grid grid-cols-1 gap-5 md:grid-cols-2">
         {games.map((g, i) => {
-          const GI = GAME_ICON[g.id];
+          const GI = GAME_ICON[g.id] ?? Icon.Brain;
           return (
             <li key={g.id} className="card group flex animate-rise flex-col overflow-hidden" style={{ animationDelay: `${40 + i * 40}ms` }}>
               <div className={`relative flex h-40 items-end justify-between bg-gradient-to-br p-6 text-white ${HUE[g.hue].ring}`}>
@@ -29,11 +28,15 @@ export const PlayPage = () => {
                 <span className="chip bg-white/20 text-white">
                   <Icon.Brain className="h-4 w-4" /> {g.trains}
                 </span>
-                {played.has(g.id) && (
+                {g.playedToday ? (
                   <span className="chip bg-ohara-lime text-ohara-night">
                     <Icon.Leaf className="h-4 w-4" /> Played today
                   </span>
-                )}
+                ) : g.suggested ? (
+                  <span className="chip bg-white text-ohara-night">
+                    <Icon.Sun className="h-4 w-4" /> Suggested today
+                  </span>
+                ) : null}
               </div>
               <div className="flex flex-1 flex-col gap-4 p-6">
                 <div>

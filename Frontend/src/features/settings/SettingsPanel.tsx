@@ -1,8 +1,12 @@
-import type { ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Icon, Section } from '../../components/ui';
 import { LANG_LABEL } from '../../i18n/strings';
 import { canSpeak, speak } from '../../lib/voice';
-import { useUiStore, type Lang, type Settings } from '../../store/uiStore';
+import { errorMessage } from '../../lib/api';
+import { updatePatientSettings } from '../../lib/live';
+import { enablePush, pushPermission } from '../../lib/push';
+import { useAuthStore } from '../../store/authStore';
+import { LANG_NAME, useUiStore, type Lang, type Settings } from '../../store/uiStore';
 
 /** A row of big pill choices — one tap, no dropdowns (easier for elders). */
 const Choice = <T extends string>({ value, options, onChange, label }: { value: T; options: [T, ReactNode][]; onChange: (v: T) => void; label: string }) => (
@@ -33,22 +37,43 @@ const Row = ({ title, hint, children }: { title: string; hint: string; children:
   </div>
 );
 
-/** Language, text size and voice — used by the patient and by the caregiver on the patient's behalf. */
+/**
+ * Language, text size and voice — used by the patient and by the caregiver on the patient's behalf.
+ * Every change is saved on the server (PATCH /patients/:id/settings); the screen shows it straight away.
+ */
 export const SettingsPanel = ({ forName }: { forName?: string }) => {
   const settings = useUiStore((s) => s.settings);
   const set = useUiStore((s) => s.setSettings);
-  const update = (p: Partial<Settings>) => set(p);
+  const isDevice = useAuthStore((s) => s.isDevice);
+  const [error, setError] = useState<string | null>(null);
+  const [push, setPush] = useState(pushPermission());
+  const update = async (p: Partial<Settings>) => {
+    const before = settings;
+    set(p);
+    setError(null);
+    try {
+      await updatePatientSettings({
+        ...(p.lang ? { language: LANG_NAME[p.lang] } : {}),
+        ...(p.textSize ? { textSize: p.textSize } : {}),
+        ...(p.voiceOn !== undefined ? { voiceOn: p.voiceOn } : {}),
+        ...(p.voiceRate ? { voiceRate: p.voiceRate } : {}),
+      });
+    } catch (e) {
+      set(before);
+      setError(errorMessage(e, 'Could not save. Please try again.'));
+    }
+  };
 
   return (
     <Section>
       <Row title="Language" hint={`The words on ${forName ? `${forName}'s` : 'your'} home screen and menu, and the voice.`}>
-        <Choice<Lang> label="Language" value={settings.lang} onChange={(lang) => update({ lang })} options={(Object.keys(LANG_LABEL) as Lang[]).map((l) => [l, LANG_LABEL[l]])} />
+        <Choice<Lang> label="Language" value={settings.lang} onChange={(lang) => void update({ lang })} options={(Object.keys(LANG_LABEL) as Lang[]).map((l) => [l, LANG_LABEL[l]])} />
       </Row>
       <Row title="Text size" hint="Make everything bigger and easier to read.">
         <Choice
           label="Text size"
           value={settings.textSize}
-          onChange={(textSize) => update({ textSize })}
+          onChange={(textSize) => void update({ textSize })}
           options={[
             ['large', 'Large'],
             ['xl', <span key="xl" className="text-[1.15em]">Extra large</span>],
@@ -59,7 +84,7 @@ export const SettingsPanel = ({ forName }: { forName?: string }) => {
         <Choice
           label="Voice on or off"
           value={settings.voiceOn ? 'on' : 'off'}
-          onChange={(v) => update({ voiceOn: v === 'on' })}
+          onChange={(v) => void update({ voiceOn: v === 'on' })}
           options={[
             ['on', 'On'],
             ['off', 'Off'],
@@ -68,7 +93,7 @@ export const SettingsPanel = ({ forName }: { forName?: string }) => {
         <Choice
           label="Voice speed"
           value={settings.voiceRate}
-          onChange={(voiceRate) => update({ voiceRate })}
+          onChange={(voiceRate) => void update({ voiceRate })}
           options={[
             ['slow', 'Slow'],
             ['normal', 'Normal'],
@@ -80,6 +105,25 @@ export const SettingsPanel = ({ forName }: { forName?: string }) => {
           </button>
         </div>
       </Row>
+      {isDevice && (
+        <Row title="Reminders on this phone" hint="Let OHARA ring reminders even when the app is closed.">
+          <div>
+            <button
+              type="button"
+              className="btn-secondary"
+              disabled={push === 'granted' || push === 'unsupported'}
+              onClick={async () => {
+                const r = await enablePush().catch(() => 'unsupported' as const);
+                setPush(pushPermission());
+                if (r === 'not-configured') setError('Notifications are not set up on the server yet.');
+              }}
+            >
+              <Icon.Bell className="h-6 w-6" /> {push === 'granted' ? 'Notifications are on' : push === 'unsupported' ? 'This phone cannot show notifications' : 'Turn on notifications'}
+            </button>
+          </div>
+        </Row>
+      )}
+      {error && <p className="pt-3 text-base text-ohara-cri-ink">{error}</p>}
     </Section>
   );
 };

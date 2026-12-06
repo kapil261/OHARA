@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Avatar, HoldToConfirm, Icon } from '../../components/ui';
-import { useTeam } from '../../lib/live';
+import { useConsentStatus, useTeam } from '../../lib/live';
 import { sendSos } from '../../lib/data';
 import { useUiStore } from '../../store/uiStore';
 
@@ -10,9 +10,24 @@ export const SosPage = () => {
   const sent = useUiStore((s) => s.sosSent);
   const setSent = useUiStore((s) => s.setSosSent);
   const [failed, setFailed] = useState(false);
-  const onConfirm = () => {
+  const consent = useConsentStatus();
+
+  /** Where the phone is, only if the guardian agreed to share location; gives up after 5 s so help is never delayed. */
+  const locate = () =>
+    new Promise<{ lat: number; lng: number; accuracy?: number } | undefined>((resolve) => {
+      if (!consent?.location || !('geolocation' in navigator)) return resolve(undefined);
+      navigator.geolocation.getCurrentPosition(
+        (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude, accuracy: Math.round(p.coords.accuracy) }),
+        () => resolve(undefined),
+        { enableHighAccuracy: true, timeout: 5000, maximumAge: 60_000 },
+      );
+    });
+
+  const onConfirm = async () => {
     setFailed(false);
-    void sendSos().then((ok) => (ok ? setSent(true) : setFailed(true)));
+    const ok = await sendSos(await locate());
+    if (ok) setSent(true);
+    else setFailed(true);
   };
   const contacts = useTeam().slice(0, 2);
 
@@ -27,7 +42,7 @@ export const SosPage = () => {
         </p>
       </div>
 
-      <HoldToConfirm onConfirm={onConfirm} done={sent}>
+      <HoldToConfirm onConfirm={() => void onConfirm()} done={sent}>
         Hold to call for help
       </HoldToConfirm>
       {failed && <p role="alert" className="text-lg font-semibold text-ohara-cri-ink">Could not send. Please call your family directly.</p>}
@@ -48,7 +63,7 @@ export const SosPage = () => {
         </ul>
         <div className="flex flex-wrap items-center justify-center gap-3">
           <span className="inline-flex items-center gap-2 rounded-pill bg-ohara-surface/70 px-4 py-2 text-sm font-medium text-ohara-muted">
-            <Icon.Wifi className="h-5 w-5" /> Works even without internet
+            <Icon.Wifi className="h-5 w-5" /> Needs internet — if it fails, call your family
           </span>
           <Link to="/patient" className="btn-secondary no-underline">
             <Icon.Back /> Back home

@@ -22,6 +22,7 @@ const STATUS: Record<ScheduleStatus, { label: string; cls: string }> = {
   next: { label: 'Next', cls: 'bg-ohara-lime text-ohara-night' },
   later: { label: 'Later today', cls: 'bg-ohara-sunken text-ohara-muted' },
   snoozed: { label: 'In 10 min', cls: 'bg-ohara-amb-soft text-ohara-amb-ink' },
+  missed: { label: 'Missed', cls: 'bg-ohara-cri-soft text-ohara-cri-ink' },
 };
 
 export const StatusChip = ({ status }: { status: ScheduleStatus }) => (

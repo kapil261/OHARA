@@ -2,8 +2,9 @@ import { useMemo, useState } from 'react';
 import { Outlet, useOutletContext } from 'react-router-dom';
 import { AppShell } from '../../components/AppShell';
 import { Avatar, Icon, Page, PageHeader, Section, Sparkline } from '../../components/ui';
-import { useHwPatients } from '../../lib/live';
-import { type HwPatient, type HwStatus } from '../../lib/models';
+import { errorMessage } from '../../lib/api';
+import { addNote, useHwPatients, useNotes, type HwRow } from '../../lib/live';
+import { type HwStatus } from '../../lib/models';
 import type { MeResponse } from '../../types';
 
 const ORDER: Record<HwStatus, number> = { attention: 0, watch: 1, stable: 2 };
@@ -19,7 +20,7 @@ export const HealthWorkerLayout = () => {
   const attention = hwPatients.filter((p) => p.status === 'attention').length;
   return (
     <AppShell
-      user={{ name: me.displayName ?? 'Health worker', role: 'ASHA worker · Titabar', hue: 'amber' }}
+      user={{ name: me.displayName ?? 'Health worker', role: me.role === 'ADMIN' ? 'Admin' : 'Health worker', hue: 'amber' }}
       nav={[{ to: '/healthworker', label: 'Patients', icon: <Icon.Users />, end: true, badge: attention }]}
     >
       <Outlet context={me} />
@@ -43,11 +44,12 @@ export const HealthWorkerPatients = () => {
   );
   const sel = hwPatients.find((p) => p.id === selected) ?? null;
   const count = (s: HwStatus) => hwPatients.filter((p) => p.status === s).length;
+  const villages = new Set(hwPatients.map((p) => p.village).filter(Boolean)).size;
 
   return (
     <Page wide>
       <PageHeader
-        eyebrow="Titabar block · 3 villages"
+        eyebrow={`${hwPatients.length} patient${hwPatients.length === 1 ? '' : 's'} · ${villages} village${villages === 1 ? '' : 's'}`}
         title="Your patients"
         lead={loading ? 'Loading your patients…' : 'Sorted so the people who need you most are on top. Each person is compared only with their own usual.'}
         actions={
@@ -138,9 +140,8 @@ const Adherence = ({ value }: { value: number }) => (
   </span>
 );
 
-const PatientPanel = ({ p }: { p: HwPatient }) => {
-  const [visited, setVisited] = useState<Record<string, boolean>>({});
-  const avg = Math.round(p.trend.reduce((a, b) => a + b, 0) / p.trend.length);
+const PatientPanel = ({ p }: { p: HwRow }) => {
+  const avg = Math.round(p.trend.reduce((a, b) => a + b, 0) / Math.max(1, p.trend.length));
   return (
     <aside key={p.id} className="card flex h-fit animate-rise flex-col gap-5 p-6 xl:sticky xl:top-6" aria-label={`${p.name} details`}>
       <div className="flex items-center gap-4">
@@ -181,22 +182,77 @@ const PatientPanel = ({ p }: { p: HwPatient }) => {
         </div>
       </dl>
 
-      <div className="flex flex-col gap-2">
-        <button type="button" className="btn-primary w-full" onClick={() => setVisited((v) => ({ ...v, [p.id]: true }))} disabled={!!visited[p.id]}>
-          {visited[p.id] ? (
-            <>
-              <Icon.Check className="h-5 w-5" /> Visit logged
-            </>
-          ) : (
-            <>
-              <Icon.Plus className="h-5 w-5" /> Log a home visit
-            </>
-          )}
-        </button>
-        <a href={`tel:+910000000000`} className="btn-secondary w-full no-underline">
+      <VisitNotes patientId={p.id} />
+      {p.caregiverPhone && (
+        <a href={`tel:${p.caregiverPhone}`} className="btn-secondary w-full no-underline">
           <Icon.Phone className="h-5 w-5" /> Call caregiver
         </a>
-      </div>
+      )}
     </aside>
+  );
+};
+
+/** Home-visit notes, stored by the backend and shown to the family and in the weekly report. */
+const VisitNotes = ({ patientId }: { patientId: string }) => {
+  const { notes, loading } = useNotes(patientId);
+  const [text, setText] = useState('');
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const save = async () => {
+    if (!text.trim()) return;
+    setSaving(true);
+    setError(null);
+    try {
+      await addNote(patientId, text.trim());
+      setText('');
+      setOpen(false);
+    } catch (e) {
+      setError(errorMessage(e, 'Could not save the note'));
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center justify-between">
+        <span className="text-sm font-semibold">Visit notes</span>
+        {!open && (
+          <button type="button" className="btn-ghost !min-h-[32px] !px-2 !text-sm" onClick={() => setOpen(true)}>
+            <Icon.Plus className="h-4 w-4" /> Log a home visit
+          </button>
+        )}
+      </div>
+      {open && (
+        <div className="flex flex-col gap-2">
+          <textarea className="input !min-h-[90px] !rounded-lg py-2 text-sm" placeholder="What did you see? BP, mood, medicines…" value={text} onChange={(e) => setText(e.target.value)} maxLength={2000} />
+          {error && <p className="text-sm text-ohara-cri-ink">{error}</p>}
+          <div className="flex gap-2">
+            <button type="button" className="btn-primary !min-h-[36px] !text-sm" onClick={save} disabled={saving || !text.trim()}>
+              {saving ? 'Saving…' : 'Save visit'}
+            </button>
+            <button type="button" className="btn-ghost !min-h-[36px] !text-sm" onClick={() => setOpen(false)}>
+              Cancel
+            </button>
+          </div>
+        </div>
+      )}
+      {loading ? (
+        <p className="text-sm text-ohara-muted">Loading…</p>
+      ) : !notes.length ? (
+        <p className="text-sm text-ohara-muted">No visits logged yet.</p>
+      ) : (
+        <ul className="flex max-h-56 flex-col gap-2 overflow-y-auto">
+          {notes.slice(0, 10).map((n) => (
+            <li key={n.id} className="rounded-lg bg-ohara-sunken p-3 text-sm">
+              <p className="text-xs text-ohara-muted">
+                {new Date(n.visitedAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })} · {n.author}
+              </p>
+              <p className="mt-1 whitespace-pre-wrap">{n.text}</p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
   );
 };

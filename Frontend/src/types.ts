@@ -24,6 +24,8 @@ export interface Patient {
   voiceClipUrl?: string;
   /** Photo shown during reminder ringing. */
   photoUrl?: string;
+  /** Display settings for the elder's screen, stored on the server. */
+  settings?: { textSize: 'large' | 'xl'; voiceOn: boolean; voiceRate: 'slow' | 'normal' };
 }
 
 export interface Baseline {
@@ -72,7 +74,8 @@ export interface CareTeamMember {
 /** The /api/me payload. Mirrors Hawkr's MeResponse shape: one shape drives all routing. */
 export interface MeResponse {
   id?: string;
-  email?: string;
+  email?: string | null;
+  phone?: string | null;
   role: Role;
   patientId: string | null;
   patient: Patient | null;

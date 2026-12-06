@@ -15,10 +15,10 @@ import { KindBadge, StatusChip, nextItem } from './schedule-ui';
  * then today's routine next to a family strip. One action per tile, icons plus voice.
  */
 export const PatientHome = () => {
-  const demoPatient = usePatientInfo();
+  const info = usePatientInfo();
   const me = useGateMe();
   const t = useT();
-  const name = me.patient?.displayName || demoPatient.displayName;
+  const name = me.patient?.displayName || info.displayName;
   const { schedule } = useSchedule();
   const { family } = useFamily();
   const [speaking, setSpeaking] = useState(false);

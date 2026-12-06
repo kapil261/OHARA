@@ -99,12 +99,19 @@ gamesRouter.get(['/patients/:patientId/games', '/patients/:patientId/difficulty'
   const out = await Promise.all(
     rows.map(async (r) => {
       const def = gameById(r.gameId)!;
+      const level = r.last ? await nextLevel(r.last) : 1;
       return {
         gameId: r.gameId,
         title: def.title,
         description: def.description,
         domain: def.domain,
-        level: r.last ? await nextLevel(r.last) : 1,
+        trains: def.trains,
+        blurb: def.blurb,
+        minutes: def.minutes,
+        hue: def.hue,
+        level,
+        // Settings for this level (pairs, choices, rounds, steps...), so the game plays at the right difficulty.
+        settings: def.levels.find((l) => l.level === level) ?? def.levels[0],
         lastPlayedAt: r.last?.playedAt.toISOString() ?? null,
         playedToday: r.playedToday,
         suggested: r.gameId === suggested,

@@ -94,7 +94,8 @@ describe('permission checks through real routes', () => {
   it('403 when a patient device calls a caregiver-only route', async () => {
     db.device.findUnique.mockResolvedValue({ id: 'dev-1', revokedAt: null, lastSeenAt: new Date() });
     const token = signAccessToken({ sub: 'dev-1', kind: 'device', role: 'PATIENT', patientId: 'p1' });
-    const res = await request(app).get('/api/patients/p1/team').set(bearer(token));
+    // The device list (and unpairing) is for the care team only, never the elder's phone itself.
+    const res = await request(app).get('/api/patients/p1/devices').set(bearer(token));
     expect(res.status).toBe(403);
     expect(res.body.error.code).toBe('FORBIDDEN');
   });

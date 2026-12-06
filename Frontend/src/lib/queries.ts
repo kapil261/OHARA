@@ -8,6 +8,8 @@ export function useMe(enabled = true) {
     enabled,
     queryKey: queries.me,
     queryFn: () => api.get<MeResponse>('/me'),
+    // Re-read regularly so changes made by the care team (settings, patient details) reach every screen.
+    refetchInterval: 60_000,
     retry: (count, error) => count < 2 && !(isApiError(error) && error.status >= 400 && error.status < 500),
   });
 }

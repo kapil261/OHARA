@@ -1,37 +1,61 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { BigButton, BrandMark, Icon, TreeLines, TreeMark } from '../../components/ui';
-import { api, queries } from '../../lib/api';
+import { api, errorMessage, queries } from '../../lib/api';
+import { homeFor } from '../../app/AppGate';
 import { useAuthStore } from '../../store/authStore';
-import type { MeResponse, Role } from '../../types';
+import type { MeResponse } from '../../types';
 
-const HOME: Record<Role, string> = { PATIENT: '/patient', CAREGIVER: '/caregiver', HEALTH_WORKER: '/healthworker', ADMIN: '/patient' };
+type Mode = 'email' | 'phone' | 'device';
 
-/** Email OTP login against the backend. On success it stores the in-memory JWT (the refresh token is an httpOnly cookie). */
+/**
+ * Sign in against the backend:
+ *  - email or mobile number + one-time code (the code is sent by email, or by SMS through the configured gateway);
+ *  - or, on the elder's phone, the 6-digit pairing code from the caregiver (no account, a long-lived device token).
+ */
 export const LoginPage = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const qc = useQueryClient();
   const setAuth = useAuthStore((s) => s.setAuth);
+  const setDeviceAuth = useAuthStore((s) => s.setDeviceAuth);
   const params = new URLSearchParams(location.search);
+  const [mode, setMode] = useState<Mode>(params.get('phone') ? 'phone' : 'email');
   const [email, setEmail] = useState(params.get('email') ?? '');
+  const [phone, setPhone] = useState(params.get('phone') ?? '');
   const [sent, setSent] = useState(false);
   const [otp, setOtp] = useState('');
+  const [pairCode, setPairCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
   const next = params.get('next');
+  const contact = mode === 'phone' ? { phone: phone.trim() } : { email: email.trim() };
+  const shownContact = mode === 'phone' ? phone.trim() : email.trim();
+
+  const finish = (me: MeResponse) => {
+    const home = homeFor(me.role);
+    navigate(next && next.startsWith(home) ? next : me.onboardingCompleted ? home : '/onboarding', { replace: true });
+  };
+
+  const switchMode = (m: Mode) => {
+    setMode(m);
+    setSent(false);
+    setOtp('');
+    setError(null);
+  };
+
   const onSend = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
     setLoading(true);
     try {
-      await api.post('/auth/otp/request', { email: email.trim() });
+      await api.post('/auth/otp/request', contact);
       setOtp('');
       setSent(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not send code');
+      setError(errorMessage(err, 'Could not send code'));
     } finally {
       setLoading(false);
     }
@@ -42,18 +66,44 @@ export const LoginPage = () => {
     setError(null);
     setLoading(true);
     try {
-      const { token, me } = await api.post<{ token: string; me: MeResponse }>('/auth/otp/verify', { email: email.trim(), otp });
+      const { token, me } = await api.post<{ token: string; me: MeResponse }>('/auth/otp/verify', { ...contact, otp });
       qc.clear();
       setAuth(me, token);
       qc.setQueryData(queries.me, me);
-      const home = HOME[me.role];
-      navigate(next && next.startsWith(home) ? next : home, { replace: true });
+      finish(me);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Could not verify code');
+      setError(errorMessage(err, 'Could not verify code'));
     } finally {
       setLoading(false);
     }
   };
+
+  const onPair = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    try {
+      const { token, me } = await api.post<{ token: string; me: MeResponse }>('/devices/pair/claim', {
+        code: pairCode,
+        model: navigator.userAgent.match(/\(([^)]+)\)/)?.[1]?.slice(0, 60),
+        appVersion: 'web',
+      });
+      qc.clear();
+      setDeviceAuth(me, token);
+      qc.setQueryData(queries.me, me);
+      navigate('/patient', { replace: true });
+    } catch (err) {
+      setError(errorMessage(err, 'That code did not work'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const tabs: [Mode, string][] = [
+    ['email', 'Email'],
+    ['phone', 'Mobile'],
+    ['device', "Elder's phone"],
+  ];
 
   return (
     <div data-size="elder" className="flex min-h-screen bg-ohara-bg">
@@ -73,7 +123,7 @@ export const LoginPage = () => {
           </p>
         </div>
         <ul className="relative flex flex-col gap-3 text-base text-white/80">
-          {['Speaks your language', 'Works without internet', "Your family's voice, every day"].map((t) => (
+          {['Speaks your language', 'Reminders on time, every day', "Your family's voice, every day"].map((t) => (
             <li key={t} className="flex items-center gap-3">
               <span className="grid h-7 w-7 place-items-center rounded-pill bg-ohara-lime text-ohara-night">
                 <Icon.Leaf className="h-4 w-4" />
@@ -90,62 +140,104 @@ export const LoginPage = () => {
           <div className="mb-6 lg:hidden">
             <BrandMark />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight">{sent ? 'Enter your code' : 'Welcome'}</h1>
-          <p className="mb-6 mt-1 text-base text-ohara-muted">
-            {sent ? `We sent a 6-digit code to ${email}.` : 'Sign in with your email — we will send you a code.'}
-          </p>
+          <div role="tablist" aria-label="How to sign in" className="mb-6 grid grid-cols-3 gap-1 rounded-pill bg-ohara-sunken p-1">
+            {tabs.map(([m, label]) => (
+              <button
+                key={m}
+                type="button"
+                role="tab"
+                aria-selected={mode === m}
+                onClick={() => switchMode(m)}
+                className={`rounded-pill px-3 py-2 text-sm font-semibold transition-colors ${mode === m ? 'bg-ohara-surface text-ohara-ink shadow-card' : 'text-ohara-muted hover:text-ohara-ink'}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
 
-          {!sent ? (
-            <form onSubmit={onSend} className="flex flex-col gap-4">
-              <label className="flex flex-col gap-2">
-                <span className="eyebrow">Email</span>
-                <input
-                  className="input"
-                  type="email"
-                  inputMode="email"
-                  autoComplete="email"
-                  placeholder="you@example.com"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                />
-              </label>
-              {error && <p className="text-sm text-ohara-cri-ink">{error}</p>}
-              <BigButton variant="primary" type="submit" disabled={loading || !email.trim()} className="w-full">
-                {loading ? 'Sending…' : 'Send code'} <Icon.Arrow className="h-6 w-6" />
-              </BigButton>
-            </form>
+          {mode === 'device' ? (
+            <>
+              <h1 className="text-2xl font-bold tracking-tight">Set up this phone</h1>
+              <p className="mb-6 mt-1 text-base text-ohara-muted">Ask your family for the 6-digit code from their OHARA app, then type it here.</p>
+              <form onSubmit={onPair} className="flex flex-col gap-4">
+                <label className="flex flex-col gap-2">
+                  <span className="eyebrow">Pairing code</span>
+                  <input
+                    className="input text-center text-2xl font-semibold tracking-[0.4em]"
+                    type="text"
+                    inputMode="numeric"
+                    maxLength={6}
+                    placeholder="••••••"
+                    value={pairCode}
+                    onChange={(e) => setPairCode(e.target.value.replace(/\D/g, ''))}
+                    required
+                  />
+                </label>
+                {error && <p className="text-sm text-ohara-cri-ink">{error}</p>}
+                <BigButton variant="primary" type="submit" disabled={loading || pairCode.length < 6} className="w-full">
+                  {loading ? 'Connecting…' : 'Connect this phone'} <Icon.Arrow className="h-6 w-6" />
+                </BigButton>
+              </form>
+            </>
           ) : (
-            <form onSubmit={onVerify} className="flex flex-col gap-4">
-              <label className="flex flex-col gap-2">
-                <span className="eyebrow">Code</span>
-                <input
-                  className="input text-center text-xl font-semibold tracking-[0.4em]"
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  maxLength={6}
-                  placeholder="••••••"
-                  value={otp}
-                  onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
-                  required
-                />
-              </label>
-              {error && <p className="text-sm text-ohara-cri-ink">{error}</p>}
-              <BigButton variant="primary" type="submit" disabled={loading || otp.length < 6} className="w-full">
-                {loading ? 'Verifying…' : 'Verify'}
-              </BigButton>
-              <BigButton variant="ghost" type="button" onClick={() => setSent(false)} className="w-full">
-                Change email
-              </BigButton>
-            </form>
+            <>
+              <h1 className="text-2xl font-bold tracking-tight">{sent ? 'Enter your code' : 'Welcome'}</h1>
+              <p className="mb-6 mt-1 text-base text-ohara-muted">
+                {sent
+                  ? `We sent a 6-digit code to ${shownContact}.`
+                  : mode === 'phone'
+                    ? 'Sign in with your mobile number — we will text you a code.'
+                    : 'Sign in with your email — we will send you a code.'}
+              </p>
+
+              {!sent ? (
+                <form onSubmit={onSend} className="flex flex-col gap-4">
+                  {mode === 'email' ? (
+                    <label className="flex flex-col gap-2">
+                      <span className="eyebrow">Email</span>
+                      <input className="input" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} required />
+                    </label>
+                  ) : (
+                    <label className="flex flex-col gap-2">
+                      <span className="eyebrow">Mobile number</span>
+                      <input className="input" type="tel" inputMode="tel" autoComplete="tel" placeholder="98765 43210" value={phone} onChange={(e) => setPhone(e.target.value)} required />
+                    </label>
+                  )}
+                  {error && <p className="text-sm text-ohara-cri-ink">{error}</p>}
+                  <BigButton variant="primary" type="submit" disabled={loading || !shownContact} className="w-full">
+                    {loading ? 'Sending…' : 'Send code'} <Icon.Arrow className="h-6 w-6" />
+                  </BigButton>
+                </form>
+              ) : (
+                <form onSubmit={onVerify} className="flex flex-col gap-4">
+                  <label className="flex flex-col gap-2">
+                    <span className="eyebrow">Code</span>
+                    <input
+                      className="input text-center text-xl font-semibold tracking-[0.4em]"
+                      type="text"
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      maxLength={6}
+                      placeholder="••••••"
+                      value={otp}
+                      onChange={(e) => setOtp(e.target.value.replace(/\D/g, ''))}
+                      required
+                    />
+                  </label>
+                  {error && <p className="text-sm text-ohara-cri-ink">{error}</p>}
+                  <BigButton variant="primary" type="submit" disabled={loading || otp.length < 6} className="w-full">
+                    {loading ? 'Verifying…' : 'Verify'}
+                  </BigButton>
+                  <BigButton variant="ghost" type="button" onClick={() => setSent(false)} className="w-full">
+                    {mode === 'phone' ? 'Change number' : 'Change email'}
+                  </BigButton>
+                </form>
+              )}
+            </>
           )}
 
           <p className="mt-6 text-center text-base">
-            New here?{' '}
-            <Link to="/onboarding" className="font-semibold text-ohara-ind-ink">
-              Set up OHARA
-            </Link>
+            New here? Sign in above with your email or number — you'll set up your family member next.
           </p>
 
           <p className="mt-4 flex items-center gap-2 text-sm text-ohara-muted">

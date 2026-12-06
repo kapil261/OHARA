@@ -1,31 +1,45 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { FamilyPhoto, HUE, Icon, Page, PageHeader } from '../../components/ui';
 import { usePatientInfo } from '../../lib/live';
 import { speak, stopSpeaking } from '../../lib/voice';
 import { useFamily } from '../../lib/data';
 
-/** My Family: photo cards; "Hear voice" speaks a greeting from that person (family list from GET /patients/:id/family). */
+/**
+ * My Family: photo cards from GET /patients/:id/family. "Hear voice" plays the greeting the family recorded,
+ * or reads one aloud when there is no recording yet.
+ */
 export const FamilyPage = () => {
-  const demoPatient = usePatientInfo();
+  const info = usePatientInfo();
+  const audio = useRef<HTMLAudioElement | null>(null);
   const { family, loading } = useFamily();
   const [playing, setPlaying] = useState<string | null>(null);
 
   useEffect(
     () => () => {
       stopSpeaking();
+      audio.current?.pause();
     },
     [],
   );
 
   const hear = (id: string) => {
+    stopSpeaking();
+    audio.current?.pause();
     if (playing === id) {
-      stopSpeaking();
       setPlaying(null);
       return;
     }
     const f = family.find((x) => x.id === id);
     if (!f) return;
-    const text = `Hello ${demoPatient.displayName}, it's ${f.name}, your ${f.relation.toLowerCase()}. Do you remember? ${f.memory}. I love you.`;
+    if (f.voice) {
+      const a = new Audio(f.voice);
+      audio.current = a;
+      a.onended = () => setPlaying((p) => (p === id ? null : p));
+      void a.play().catch(() => setPlaying(null));
+      setPlaying(id);
+      return;
+    }
+    const text = `Hello ${info.displayName}, it's ${f.name}, your ${f.relation.toLowerCase()}. Do you remember? ${f.memory}. I love you.`;
     speak(text, { force: true });
     setPlaying(id);
     window.setTimeout(() => setPlaying((p) => (p === id ? null : p)), Math.min(14000, text.length * 95));

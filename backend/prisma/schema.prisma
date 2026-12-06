@@ -133,6 +133,10 @@ model Patient {
   timezone     String    @default("Asia/Kolkata")
   // Elder may answer reminders by saying "Done" (needs network for ASR).
   voiceAnswers Boolean   @default(true)
+  // Display settings for the elder's screen, changed by the elder or the care team.
+  textSize     String    @default("large")
+  voiceOn      Boolean   @default(true)
+  voiceRate    String    @default("slow")
   photoMediaId String?
   voiceMediaId String?
   // Soft delete; the purge job removes everything 30 days later.

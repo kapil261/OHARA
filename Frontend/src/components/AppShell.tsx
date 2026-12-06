@@ -18,7 +18,7 @@ export interface NavItem {
   mobileOnly?: boolean;
 }
 
-/** Calm strip when the network drops — the app keeps working (offline-first). */
+/** Calm strip when the network drops. */
 const OfflineBanner = () => {
   const [online, setOnline] = useState(() => (typeof navigator === 'undefined' ? true : navigator.onLine));
   useEffect(() => {
@@ -34,7 +34,7 @@ const OfflineBanner = () => {
   if (online) return null;
   return (
     <div role="status" className="sticky top-0 z-30 flex items-center justify-center gap-2 bg-ohara-lime-soft px-4 py-2.5 text-sm font-semibold text-ohara-lime-ink print:hidden">
-      <Icon.WifiOff className="h-5 w-5" /> Offline — everything still works. We'll sync when you're back online.
+      <Icon.WifiOff className="h-5 w-5" /> You're offline. OHARA will update when the internet is back.
     </div>
   );
 };

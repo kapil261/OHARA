@@ -137,6 +137,7 @@ healthWorkerRouter.get('/health-worker/patients', requireAuth, requireUser, requ
         memoryBaseline: memory.baseline,
         belowBaseline,
         caregiver: owner ? userLabel(owner) : '',
+        caregiverPhone: owner?.phone ?? null,
         openAlerts: openAlerts.length,
       };
     }),

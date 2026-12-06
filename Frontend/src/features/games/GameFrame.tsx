@@ -1,8 +1,9 @@
-import { useEffect, useRef, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon, Page, TreeLines, TreeMark } from '../../components/ui';
 import { speak, stopSpeaking } from '../../lib/voice';
 import { recordSession } from '../../lib/data';
+import type { Game } from '../../lib/models';
 import type { SessionStats } from './engine';
 
 /** Progress as leaves on a branch — how far along, never a score. */
@@ -66,14 +67,24 @@ export const HintNote = ({ text }: { text: string | null }) =>
     </div>
   ) : null;
 
+/** The game as the backend set it up for this patient (level + that level's settings) and when play started. */
+export const GameRun = createContext<{ game: Game; startedAt: number } | null>(null);
+
+/** The current level's setting, clamped to a sensible range. */
+export const useSetting = (name: string, fallback: number, min = 1, max = 99) => {
+  const v = useContext(GameRun)?.game.settings[name];
+  return Math.min(max, Math.max(min, Math.round(typeof v === 'number' ? v : fallback)));
+};
+
 /** Every session ends here, on a win. Records the session (for the caregiver) exactly once. */
-export const WinScreen = ({ gameId, gameTitle, stats, onAgain }: { gameId: string; gameTitle: string; stats: SessionStats; onAgain: () => void }) => {
-  const record = recordSession;
+export const WinScreen = ({ gameId, stats, onAgain }: { gameId: string; gameTitle?: string; stats: SessionStats; onAgain: () => void }) => {
+  const run = useContext(GameRun);
   const saved = useRef(false);
   useEffect(() => {
     if (!saved.current) {
       saved.current = true;
-      record({ gameId, gameTitle, ...stats });
+      // The backend stores it, picks the next level and checks for changes against the personal baseline.
+      void recordSession({ gameId, level: run?.game.level ?? 1, durationMs: run ? Date.now() - run.startedAt : 0, ...stats });
     }
     const t = window.setTimeout(() => speak('You did it! Well done. Your tree has a new leaf.'), 300);
     return () => window.clearTimeout(t);

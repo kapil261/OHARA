@@ -34,6 +34,7 @@ export async function patientDto(p: Patient, baselines?: Baseline[]) {
     language: p.language,
     timezone: p.timezone,
     voiceAnswers: p.voiceAnswers,
+    settings: { textSize: p.textSize, voiceOn: p.voiceOn, voiceRate: p.voiceRate },
     baseline:
       acc && rt
         ? { accuracy: acc.median, responseTimeMs: Math.round(rt.median), computedAt: acc.computedAt.toISOString() }

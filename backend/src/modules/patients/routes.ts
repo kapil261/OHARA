@@ -24,6 +24,14 @@ const patientFields = {
   voiceAnswers: z.boolean().optional(),
 };
 
+/** Display settings the elder may change on their own phone (and the care team on their behalf). */
+const settingsFields = {
+  language: z.string().trim().min(2).max(30).optional(),
+  textSize: z.enum(['large', 'xl']).optional(),
+  voiceOn: z.boolean().optional(),
+  voiceRate: z.enum(['slow', 'normal']).optional(),
+};
+
 /**
  * Onboarding: the signed-in caregiver creates the patient profile and becomes its owner.
  * Guardian consent is required (the elder may not be able to consent themselves).
@@ -78,6 +86,7 @@ patientsRouter.patch('/patients/:patientId', requireAuth, requireUser, requirePa
   const body = parse(
     z.object({
       ...patientFields,
+      ...settingsFields,
       displayName: patientFields.displayName.optional(),
       photoMediaId: z.string().nullable().optional(),
       voiceMediaId: z.string().nullable().optional(),
@@ -94,5 +103,14 @@ patientsRouter.patch('/patients/:patientId', requireAuth, requireUser, requirePa
   }
   const p = await prisma.patient.update({ where: { id: patientId }, data: body });
   await audit('patient.updated', { actorId: req.auth!.sub, patientId, meta: { fields: Object.keys(body) } });
+  res.json(await patientDto(p));
+});
+
+/** Language, text size and voice. The paired phone may change these itself; caregivers need "schedule" access. */
+patientsRouter.patch('/patients/:patientId/settings', requireAuth, requirePatientAccess('schedule', { device: true }), async (req, res) => {
+  const body = parse(z.object(settingsFields), req.body);
+  const patientId = req.access!.patientId;
+  const p = await prisma.patient.update({ where: { id: patientId }, data: body });
+  await audit('patient.settings_updated', { actorId: req.access!.viaDevice ? undefined : req.auth!.sub, patientId, meta: { fields: Object.keys(body) } });
   res.json(await patientDto(p));
 });

@@ -27,6 +27,8 @@ function authHeader(): Record<string, string> {
  */
 let refreshing: Promise<boolean> | null = null;
 export function refreshSession(): Promise<boolean> {
+  // A paired phone has no refresh cookie; its token is long-lived and revoked server-side.
+  if (useAuthStore.getState().isDevice) return Promise.resolve(false);
   refreshing ??= fetch(`${API_BASE}/auth/refresh`, { method: 'POST', credentials: 'include' })
     .then(async (r) => {
       if (!r.ok) return false;
@@ -81,6 +83,26 @@ export const api = {
     request<T>(path, { ...init, method: 'PUT', body: body ? JSON.stringify(body) : undefined }),
   delete: <T>(path: string, init?: RequestInit) => request<T>(path, { ...init, method: 'DELETE' }),
 };
+
+/** Download a file the API generates (PDF report, data export) with the signed-in user's token. */
+export async function downloadFile(path: string, fallbackName: string): Promise<void> {
+  const go = () => fetch(`${API_BASE}${path}`, { credentials: 'include', headers: authHeader() });
+  let res = await go();
+  if (res.status === 401 && (await refreshSession())) res = await go();
+  if (!res.ok) {
+    const body = safeJson(await res.text()) as ApiBody | null;
+    throw new ApiError(body?.error?.message ?? res.statusText, res.status, body?.error?.code);
+  }
+  const name = /filename="([^"]+)"/.exec(res.headers.get('content-disposition') ?? '')?.[1] ?? fallbackName;
+  const url = URL.createObjectURL(await res.blob());
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 10_000);
+}
+
+export const errorMessage = (e: unknown, fallback = 'Something went wrong') => (e instanceof Error && e.message ? e.message : fallback);
 
 export const queries = {
   me: ['me'] as const,

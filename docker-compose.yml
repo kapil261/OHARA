@@ -1,0 +1,109 @@
+# OHARA on localhost: Postgres + AI service + backend API + frontend.
+#
+#   docker compose up --build -d          # start everything
+#   docker compose exec backend npm run db:seed   # (optional, once) load demo data
+#   docker compose logs -f backend        # sign-in codes (OTP) are printed here
+#   docker compose down                   # stop (add -v to also delete the database)
+#
+# Frontend: http://localhost:5173   API: http://localhost:4000/api   AI: http://localhost:8001   Postgres: localhost:5433
+# Optional overrides go in a .env file next to this one (see .env.docker.example).
+name: ohara
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-ohara}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ohara}
+      POSTGRES_DB: ${POSTGRES_DB:-ohara}
+      # UTF-8 so Hindi/Assamese/Bengali text is stored correctly.
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C.UTF-8
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ohara} -d ${POSTGRES_DB:-ohara}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  ai:
+    build:
+      context: ./ai
+    environment:
+      ENVIRONMENT: development
+      ML_API_KEY: ${ML_API_KEY:-local-ml-key-change-me-0123456789}
+      BACKEND_ORIGIN: http://backend:4000
+    ports:
+      - "${AI_PORT:-8001}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 10s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+      ai:
+        condition: service_healthy
+    environment:
+      # development = OTP codes and SMS/email go to the log when no provider is set,
+      # and the refresh cookie works over plain http://localhost.
+      NODE_ENV: development
+      PORT: 4000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-ohara}:${POSTGRES_PASSWORD:-ohara}@postgres:5432/${POSTGRES_DB:-ohara}
+      DIRECT_URL: postgresql://${POSTGRES_USER:-ohara}:${POSTGRES_PASSWORD:-ohara}@postgres:5432/${POSTGRES_DB:-ohara}
+      JWT_SECRET: ${JWT_SECRET:-local-dev-secret-change-me-please-0123456789}
+      CORS_ORIGINS: http://localhost:5173
+      APP_URL: http://localhost:5173
+      ML_URL: http://ai:8000
+      ML_API_KEY: ${ML_API_KEY:-local-ml-key-change-me-0123456789}
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURE: ${SMTP_SECURE:-false}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      MAIL_FROM: ${MAIL_FROM:-OHARA <no-reply@example.com>}
+      CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
+      CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
+      CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+      BHASHINI_USER_ID: ${BHASHINI_USER_ID:-}
+      BHASHINI_API_KEY: ${BHASHINI_API_KEY:-}
+      SMS_PROVIDER: ${SMS_PROVIDER:-}
+      SMSGATE_URL: ${SMSGATE_URL:-https://api.sms-gate.app/3rdparty/v1}
+      SMSGATE_USERNAME: ${SMSGATE_USERNAME:-}
+      SMSGATE_PASSWORD: ${SMSGATE_PASSWORD:-}
+      SMSGATE_SIM_NUMBER: ${SMSGATE_SIM_NUMBER:-}
+      SMSGATE_DEVICE_ID: ${SMSGATE_DEVICE_ID:-}
+      MSG91_AUTH_KEY: ${MSG91_AUTH_KEY:-}
+      MSG91_SENDER_ID: ${MSG91_SENDER_ID:-}
+      MSG91_OTP_TEMPLATE_ID: ${MSG91_OTP_TEMPLATE_ID:-}
+      MSG91_ALERT_TEMPLATE_ID: ${MSG91_ALERT_TEMPLATE_ID:-}
+    ports:
+      - "4000:4000"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://localhost:4000/api/health/live').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  frontend:
+    build:
+      context: ./Frontend
+      args:
+        VITE_API_URL: http://localhost:4000/api
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "5173:80"
+
+volumes:
+  pgdata:

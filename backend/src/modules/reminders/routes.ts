@@ -1,7 +1,8 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { ReminderKind, type OccurrenceStatus } from '@prisma/client';
-import { env } from '../../config/env.js';
+import { env, features } from '../../config/env.js';
+import { pushTo } from '../../integrations/webpush.js';
 import { audit } from '../../lib/audit.js';
 import { requireConsent } from '../../lib/consent.js';
 import { prisma } from '../../lib/prisma.js';
@@ -167,6 +168,23 @@ remindersRouter.delete('/patients/:patientId/reminders/:reminderId', requireAuth
   if (!r.count) throw notFound('Reminder');
   await audit('reminder.deleted', { actorId: req.auth!.sub, patientId, meta: { reminderId: req.params.reminderId } });
   res.status(204).end();
+});
+
+/**
+ * "Ring now": push the reminder to the patient's paired phones straight away (the caregiver's test button).
+ * Returns how many phones were reached; 0 when push is not configured or no phone has notifications on.
+ */
+remindersRouter.post('/patients/:patientId/reminders/:reminderId/ring', requireAuth, requirePatientAccess('schedule'), async (req, res) => {
+  const patientId = req.access!.patientId;
+  const reminder = await prisma.reminder.findFirst({ where: { id: String(req.params.reminderId), patientId } });
+  if (!reminder) throw notFound('Reminder');
+  const devices = await prisma.device.findMany({ where: { patientId, revokedAt: null }, select: { id: true } });
+  const sent = await pushTo(
+    { deviceIds: devices.map((d) => d.id) },
+    { title: reminder.title, body: reminder.detail || reminder.title, tag: `ring-${reminder.id}`, url: '/patient', data: { reminderId: reminder.id, ring: true } },
+  );
+  await audit('reminder.rung', { actorId: req.auth!.sub, patientId, meta: { reminderId: reminder.id, sent } });
+  res.json({ sent, devices: devices.length, pushEnabled: features.push });
 });
 
 const eventBody = z.object({
