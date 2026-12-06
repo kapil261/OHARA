@@ -106,7 +106,7 @@ export const HealthWorkerPatients = () => {
                     <span className={`chip whitespace-nowrap ${STATUS[p.status].chip}`}>{STATUS[p.status].label}</span>
                   </td>
                   <td className={`hidden px-3 py-4 2xl:table-cell ${STATUS[p.status].line}`}>
-                    <Sparkline values={p.trend} />
+                    <Sparkline values={p.activity} />
                   </td>
                   <td className="hidden px-3 py-4 sm:table-cell">
                     <Adherence value={p.adherence} />
@@ -141,7 +141,7 @@ const Adherence = ({ value }: { value: number }) => (
 );
 
 const PatientPanel = ({ p }: { p: HwRow }) => {
-  const avg = Math.round(p.trend.reduce((a, b) => a + b, 0) / Math.max(1, p.trend.length));
+  const avg = Math.round(p.activity.reduce((a, b) => a + b, 0) / Math.max(1, p.activity.length));
   return (
     <aside key={p.id} className="card flex h-fit animate-rise flex-col gap-5 p-6 xl:sticky xl:top-6" aria-label={`${p.name} details`}>
       <div className="flex items-center gap-4">
@@ -164,7 +164,7 @@ const PatientPanel = ({ p }: { p: HwRow }) => {
           <span className="text-sm font-semibold">Activity, last 7 days</span>
           <span className="text-sm text-ohara-muted">avg {avg} min/day</span>
         </div>
-        <Sparkline values={p.trend} className="h-20 w-full" />
+        <Sparkline values={p.activity} className="h-20 w-full" />
       </div>
 
       <dl className="grid grid-cols-2 gap-3 text-sm">

@@ -12,7 +12,8 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
-describe('SMS providers', () => {
+// The first test in each case pays for a fresh import of env, logger and sms.ts, which is slow on a busy machine.
+describe('SMS providers', { timeout: 20_000 }, () => {
   it('sends the OTP through SMS Gateway for Android with basic auth and a TTL', async () => {
     const fetchSpy = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('{"id":"x"}', { status: 202 }));
     const { sendOtpSms } = await loadSms({

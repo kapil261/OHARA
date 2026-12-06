@@ -11,6 +11,7 @@ import { notFound } from '../../utils/errors.js';
 import { median } from '../../utils/baseline.js';
 import { compareWithBaseline, DOMAINS, GAME_DOMAIN, sessionScore } from '../../utils/scores.js';
 import { addDays, localDate, weekdayOf } from '../../utils/time.js';
+import { analysisFor } from '../analysis/service.js';
 import { sessionDto } from '../games/service.js';
 
 export const progressRouter = Router();
@@ -135,6 +136,7 @@ progressRouter.get(['/patients/:patientId/report.pdf', '/patients/:patientId/rep
   const p = await progressFor(patientId);
   const alerts = await prisma.alert.findMany({ where: { patientId, createdAt: { gte: new Date(Date.now() - 7 * 86_400_000) } }, orderBy: { createdAt: 'desc' }, take: 15 });
   const notes = await prisma.visitNote.findMany({ where: { patientId, visitedAt: { gte: new Date(Date.now() - 7 * 86_400_000) } }, orderBy: { visitedAt: 'desc' }, take: 5 });
+  const analysis = await analysisFor(patientId, 7);
   await audit('report.exported', { actorId: req.auth!.sub, patientId });
 
   res.setHeader('Content-Type', 'application/pdf');
@@ -178,6 +180,79 @@ progressRouter.get(['/patients/:patientId/report.pdf', '/patients/:patientId/rep
     for (const n of notes) doc.text(`  ${n.visitedAt.toLocaleDateString('en-IN', { timeZone: patient.timezone })}: ${n.text}`);
   }
 
+  writeAnalysis(doc, analysis);
+
   doc.moveDown(2).fontSize(8).fillColor('#777').text(p.disclaimer);
   doc.end();
 });
+
+
+type Analysis = Awaited<ReturnType<typeof analysisFor>>;
+type Any = Record<string, any>; // eslint-disable-line @typescript-eslint/no-explicit-any
+
+const STATUS_LABEL: Record<string, string> = {
+  strong: 'Strength',
+  steady: 'About usual',
+  needs_focus: 'Needs focus',
+  establishing: 'Learning the usual',
+  not_played: 'Not played',
+};
+
+/** The AI care analysis as its own pages: summary, strengths, weak points, advice, games, days and a plan. */
+function writeAnalysis(doc: PDFKit.PDFDocument, a: Analysis) {
+  doc.addPage();
+  doc.fillColor('#000').fontSize(18).text('Care analysis (last 7 days)');
+  if (!a.available) {
+    doc.moveDown().fontSize(10).text(a.reason);
+    return;
+  }
+  const r = a as unknown as Any;
+  const h = (t: string) => doc.moveDown().fillColor('#000').fontSize(13).text(t).fontSize(10);
+  const bullet = (t: string) => doc.text(`  •  ${t}`, { indent: 0 });
+
+  doc.moveDown(0.5).fontSize(11).text(r.overall?.headline ?? '');
+
+  h('Strengths');
+  for (const t of r.strengths ?? []) bullet(t);
+  h('Needs attention');
+  for (const t of r.weakPoints ?? []) bullet(t);
+  h('What to do');
+  for (const x of r.recommendations ?? []) bullet(`[${String(x.priority).toUpperCase()}] ${x.text}${x.everyday ? ` Everyday: ${x.everyday}` : ''}`);
+
+  h('Game by game (compared with own usual)');
+  for (const g of r.games ?? []) {
+    const parts = [
+      STATUS_LABEL[g.status] ?? g.status,
+      g.accuracy === null ? null : `${Math.round(g.accuracy * 100)}% right${g.usualAccuracy !== null ? ` (usual ${Math.round(g.usualAccuracy * 100)}%)` : ''}`,
+      g.secPerAnswer === null ? null : `${g.secPerAnswer}s/answer${g.usualSecPerAnswer !== null ? ` (usual ${g.usualSecPerAnswer}s)` : ''}`,
+      g.sessions ? `${g.sessions} games, ${g.minutes} min` : null,
+      g.level ? `level ${g.level}` : null,
+    ].filter(Boolean);
+    doc.font('Helvetica-Bold').text(`${g.title} — ${g.abilityLabel}`).font('Helvetica').text(`    ${parts.join(' · ')}`);
+    for (const f of (g.findings ?? []).slice(0, 2)) doc.fillColor('#555').text(`    ${f}`).fillColor('#000');
+  }
+
+  h('Abilities');
+  for (const ab of r.abilities ?? []) doc.text(`  ${ab.label}: ${ab.score ?? '—'}${ab.usualScore ? ` (usual ${ab.usualScore})` : ''} — ${STATUS_LABEL[ab.status] ?? ab.status}`);
+
+  h('Day by day');
+  for (const d of r.days ?? []) {
+    const games = Object.entries(d.minutesByGame ?? {})
+      .map(([id, m]) => `${(r.games ?? []).find((g: Any) => g.gameId === id)?.title ?? id} ${m}m`)
+      .join(', ');
+    doc.text(`  ${d.date}: ${d.minutes} min${games ? ` (${games})` : ''} · reminders ${d.remindersDone}/${d.remindersDue}${d.remindersMissed ? `, ${d.remindersMissed} missed` : ''}${d.firstActive ? ` · active ${d.firstActive}–${d.lastActive}` : ' · no activity'}`);
+  }
+
+  if ((r.reminders?.byKind ?? []).length) {
+    h('Reminders by type');
+    for (const k of r.reminders.byKind) {
+      doc.text(`  ${k.label}: ${k.done}/${k.due} done${k.missed ? `, ${k.missed} missed` : ''}${k.typicalDelayMinutes !== null ? `, usually ${k.typicalDelayMinutes} min after the ring` : ''}`);
+    }
+  }
+
+  if (r.plan?.steps?.length) {
+    h(`Suggested plan for tomorrow (${r.plan.bestTime}, about ${r.plan.totalMinutes} min)`);
+    r.plan.steps.forEach((st: Any, i: number) => doc.text(`  ${i + 1}. ${st.title} · ${st.minutes} min · level ${st.level} — ${st.why}`));
+  }
+  doc.moveDown().fontSize(8).fillColor('#777').text(r.method ?? '');
+}

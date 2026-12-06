@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { FamilyPhoto, HUE, Icon, Page, PageHeader } from '../../components/ui';
 import { usePatientInfo } from '../../lib/live';
-import { speak, stopSpeaking } from '../../lib/voice';
+import { PATIENT, usePt } from '../../i18n/patient';
+import { useT } from '../../i18n/strings';
+import { speakAsync, stopSpeaking } from '../../lib/voice';
 import { useFamily } from '../../lib/data';
 
 /**
@@ -13,6 +15,8 @@ export const FamilyPage = () => {
   const audio = useRef<HTMLAudioElement | null>(null);
   const { family, loading } = useFamily();
   const [playing, setPlaying] = useState<string | null>(null);
+  const p = usePt();
+  const t = useT();
 
   useEffect(
     () => () => {
@@ -39,17 +43,21 @@ export const FamilyPage = () => {
       setPlaying(id);
       return;
     }
-    const text = `Hello ${info.displayName}, it's ${f.name}, your ${f.relation.toLowerCase()}. Do you remember? ${f.memory}. I love you.`;
-    speak(text, { force: true });
+    // No recording yet: OHARA reads a greeting in the patient's language.
+    const r = speakAsync(p.greeting(info.displayName, f.name, f.relation, f.memory), {
+      force: true,
+      en: PATIENT.en.greeting(info.displayName, f.name, f.relation, f.memory),
+    });
+    if (!r.started) return;
     setPlaying(id);
-    window.setTimeout(() => setPlaying((p) => (p === id ? null : p)), Math.min(14000, text.length * 95));
+    void r.done.then(() => setPlaying((cur) => (cur === id ? null : cur)));
   };
 
   return (
     <Page>
-      <PageHeader eyebrow="My Family" title="Your family tree" lead="The people who love you. Touch a picture to hear their voice." />
+      <PageHeader eyebrow={t.family} title={p.familyTitle} lead={p.familyLead} />
 
-      {loading && <p className="text-lg text-ohara-muted">Loading your family…</p>}
+      {loading && <p className="text-lg text-ohara-muted">{p.loadingFamily}</p>}
       <ul className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-3">
         {family.map((f, i) => {
           const on = playing === f.id;
@@ -69,7 +77,7 @@ export const FamilyPage = () => {
                     }`}
                   >
                     {on ? <Icon.Speaker className="h-6 w-6" /> : <Icon.PlayCircle className="h-6 w-6" />}
-                    {on ? 'Speaking…' : 'Hear voice'}
+                    {on ? p.speaking : p.hearVoice}
                   </span>
                 </span>
                 <span className="flex flex-col gap-1 p-5">

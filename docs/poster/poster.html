@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>OHARA — Poster (SIH26003)</title>
+<style>
+  @page { size: 594mm 841mm; margin: 0; }
+  :root {
+    --green: #2F6B4F; --green-d: #1d4734; --green-dd: #13301f; --cream: #FBF7EE; --paper: #fffdf8;
+    --amber: #F2B544; --amber-d: #b9761a; --ink: #14231c; --muted: #56655d; --line: #ddd5c4; --red: #c2412d;
+    --lime: #8fbf3f; --sky: #e8f1ec;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 594mm; height: 841mm; }
+  body {
+    font-family: "Segoe UI", "Nirmala UI", system-ui, sans-serif; color: var(--ink); background: var(--cream);
+    font-size: 5.1mm; line-height: 1.38; -webkit-print-color-adjust: exact; print-color-adjust: exact; overflow: hidden;
+  }
+  .as { font-family: "Nirmala UI", "Segoe UI", sans-serif; }
+
+  /* ---------- header ---------- */
+  header {
+    height: 104mm; background: linear-gradient(120deg, var(--green-dd) 0%, var(--green-d) 45%, var(--green) 100%);
+    color: var(--cream); padding: 11mm 16mm 0; position: relative; overflow: hidden;
+  }
+  header .tree { position: absolute; right: -30mm; top: -40mm; width: 230mm; opacity: .07; }
+  .h-top { display: flex; align-items: center; gap: 9mm; position: relative; }
+  .logo { width: 44mm; height: 44mm; flex: none; filter: drop-shadow(0 2mm 4mm rgba(0,0,0,.3)); }
+  .brand h1 { font-size: 30mm; line-height: .9; font-weight: 900; letter-spacing: 1.5mm; }
+  .brand .tag { font-size: 9mm; font-weight: 300; font-style: italic; color: #f6e6c0; margin-top: 2mm; }
+  .h-sub { flex: 1; padding-left: 9mm; border-left: .8mm solid rgba(251,247,238,.25); }
+  .h-sub p { font-size: 7.3mm; line-height: 1.25; font-weight: 600; }
+  .h-sub p span { color: var(--amber); }
+  .h-sub .small { font-size: 4.7mm; font-weight: 400; opacity: .85; margin-top: 3mm; }
+  .sih { text-align: right; flex: none; }
+  .sih .id { display: inline-block; background: var(--amber); color: var(--green-dd); font-weight: 900; font-size: 8mm; padding: 2mm 6mm; border-radius: 3mm; letter-spacing: .5mm; }
+  .sih .who { font-size: 4.4mm; margin-top: 2.5mm; opacity: .9; line-height: 1.3; }
+  .people { display: flex; gap: 6mm; margin-top: 8mm; position: relative; align-items: stretch; }
+  .people .grp { background: rgba(251,247,238,.08); border: .4mm solid rgba(251,247,238,.18); border-radius: 4mm; padding: 3.5mm 6mm; font-size: 4.6mm; }
+  .people .grp b { display: block; font-size: 3.6mm; letter-spacing: .6mm; text-transform: uppercase; color: var(--amber); margin-bottom: 1mm; }
+  .people .inst { flex: 1; text-align: right; font-size: 4.6mm; align-self: center; opacity: .92; }
+
+  /* ---------- body grid ---------- */
+  main { padding: 8mm 12mm 0; display: grid; grid-template-columns: 1fr 1.08fr 1fr; gap: 8mm; height: 694mm; }
+  .col { display: flex; flex-direction: column; gap: 7mm; min-height: 0; }
+  .card { background: var(--paper); border-radius: 5mm; padding: 6mm 7mm; box-shadow: 0 .6mm 2.5mm rgba(20,35,28,.08); border: .3mm solid #ece5d6; }
+  .card.grow { flex: 1; }
+  h2 { font-size: 7.6mm; font-weight: 800; color: var(--green-d); display: flex; align-items: center; gap: 3mm; margin-bottom: 3mm; line-height: 1.1; }
+  h2 .n { width: 9mm; height: 9mm; flex: none; border-radius: 50%; background: var(--green); color: var(--cream); font-size: 5mm; display: grid; place-items: center; }
+  h3 { font-size: 5.4mm; color: var(--green-d); margin: 2.5mm 0 1.2mm; }
+  p + p { margin-top: 2mm; }
+  ul.tick { list-style: none; }
+  ul.tick li { padding-left: 6mm; position: relative; margin: 1.1mm 0; }
+  ul.tick li::before { content: ""; position: absolute; left: 0; top: 2mm; width: 2.8mm; height: 2.8mm; border-radius: 50%; background: var(--amber); }
+  .muted { color: var(--muted); }
+  .small { font-size: 4.2mm; }
+  b.g { color: var(--green-d); }
+  .pill { display: inline-block; padding: .4mm 2.6mm; border-radius: 10mm; background: var(--sky); color: var(--green-d); font-weight: 700; font-size: 3.9mm; }
+
+  /* stats */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; margin: 3mm 0 1mm; }
+  .stat { background: var(--sky); border-radius: 3.5mm; padding: 3mm; text-align: center; }
+  .stat .v { font-size: 10mm; font-weight: 900; color: var(--green-d); line-height: 1; }
+  .stat .l { font-size: 3.7mm; color: var(--muted); margin-top: 1.2mm; line-height: 1.2; }
+  .stat.warn .v { color: var(--amber-d); }
+
+  /* problem → answer table */
+  .pa { display: grid; grid-template-columns: 1fr 6mm 1fr; gap: 1.6mm 2mm; font-size: 4.25mm; align-items: center; margin-top: 2mm; }
+  .pa .p { background: #fbecea; border-left: 1.2mm solid var(--red); padding: 1.6mm 2.6mm; border-radius: 1.5mm; height: 100%; }
+  .pa .a { background: var(--sky); border-left: 1.2mm solid var(--green); padding: 1.6mm 2.6mm; border-radius: 1.5mm; height: 100%; }
+  .pa .ar { text-align: center; color: var(--green); font-weight: 900; }
+  .pa .hd { font-weight: 800; font-size: 3.8mm; letter-spacing: .4mm; text-transform: uppercase; color: var(--muted); }
+
+  /* day timeline */
+  .day { position: relative; margin-top: 2mm; }
+  .day::before { content: ""; position: absolute; left: 17mm; top: 2mm; bottom: 2mm; width: .8mm; background: var(--line); }
+  .slot { display: grid; grid-template-columns: 14mm 7mm 1fr; gap: 1.5mm; align-items: start; margin: 1.9mm 0; font-size: 4.25mm; }
+  .slot .t { font-weight: 800; color: var(--green-d); text-align: right; font-size: 4.2mm; padding-top: .3mm; }
+  .slot .d { width: 4.6mm; height: 4.6mm; border-radius: 50%; background: var(--green); margin: .9mm 0 0 1.2mm; position: relative; z-index: 1; border: .9mm solid var(--paper); box-sizing: content-box; }
+  .slot.alarm .d { background: var(--amber); }
+  .slot.alert .d { background: var(--red); }
+  .slot b { color: var(--ink); }
+
+  /* architecture */
+  .arch { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 2.4mm; font-size: 3.9mm; text-align: center; }
+  .box { border-radius: 3mm; padding: 2.4mm 2mm; border: .5mm solid var(--line); background: #fff; line-height: 1.25; }
+  .box b { display: block; font-size: 4.4mm; }
+  .box.u { background: #fdf3dc; border-color: #f0d79b; }
+  .box.s { background: var(--sky); border-color: #bcd6c7; }
+  .box.ai { background: #e9e4f5; border-color: #c9bde6; }
+  .box.x { background: #f3f0ea; }
+  .span3 { grid-column: span 3; }
+  .span2 { grid-column: span 2; }
+  .flow { grid-column: span 3; text-align: center; color: var(--green); font-weight: 800; font-size: 4mm; letter-spacing: .3mm; line-height: 1; padding: .3mm 0; }
+  .lane { font-size: 3.4mm; font-weight: 800; text-transform: uppercase; letter-spacing: .6mm; color: var(--muted); text-align: left; grid-column: span 3; margin-top: .6mm; }
+
+  /* alarm ladder */
+  .ladder { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; margin-top: 2.5mm; position: relative; }
+  .rung { text-align: center; font-size: 3.75mm; padding: 0 1mm; position: relative; line-height: 1.25; }
+  .rung .c { width: 14mm; height: 14mm; margin: 0 auto 1.6mm; border-radius: 50%; display: grid; place-items: center; font-weight: 900; font-size: 4.3mm; color: #fff; background: var(--green); position: relative; z-index: 1; }
+  .rung:nth-child(2) .c, .rung:nth-child(3) .c { background: var(--amber-d); }
+  .rung:nth-child(4) .c { background: #d06a2a; }
+  .rung:nth-child(5) .c { background: var(--red); }
+  .ladder::before { content: ""; position: absolute; top: 7mm; left: 10%; right: 10%; height: 1mm; background: linear-gradient(90deg, var(--green), var(--amber-d), var(--red)); }
+
+  /* voice chain */
+  .chain { display: flex; align-items: stretch; gap: 1.3mm; margin-top: 2.4mm; font-size: 3.75mm; }
+  .chain .k { flex: 1; background: #fff; border: .4mm solid var(--line); border-radius: 2.5mm; padding: 1.8mm 1.5mm; text-align: center; line-height: 1.2; }
+  .chain .k b { display: block; color: var(--green-d); font-size: 4mm; }
+  .chain .ar { align-self: center; color: var(--muted); font-weight: 900; }
+
+  /* method */
+  .method { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; font-size: 4.1mm; }
+  .m { background: #fff; border: .4mm solid var(--line); border-radius: 3mm; padding: 3mm; }
+  .m h4 { font-size: 4.6mm; color: var(--green-d); margin-bottom: 1mm; }
+  .f { font-family: "Cambria Math", Cambria, serif; font-size: 4.6mm; background: #f6f2e8; border-radius: 1.5mm; padding: 1mm 2mm; margin: 1.2mm 0; display: block; text-align: center; }
+
+  /* games */
+  .games { display: grid; grid-template-columns: repeat(4, 1fr); gap: 2.4mm; font-size: 3.8mm; text-align: center; margin-top: 2mm; }
+  .gm { background: #fff; border: .4mm solid var(--line); border-radius: 3mm; padding: 2.4mm 1.5mm; line-height: 1.2; }
+  .gm .e { font-size: 8mm; line-height: 1.1; }
+  .gm b { display: block; font-size: 4.1mm; margin: .6mm 0; }
+
+  /* shots */
+  .shot { border-radius: 3mm; overflow: hidden; border: .5mm solid #d8d0bf; box-shadow: 0 1mm 3mm rgba(0,0,0,.12); background: #fff; display: block; }
+  .shot img { display: block; width: 100%; }
+  .cap { font-size: 3.7mm; color: var(--muted); margin-top: 1.2mm; text-align: center; line-height: 1.2; }
+  .duo { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; }
+  .phone { width: 100%; border-radius: 6mm; border: 2mm solid #1b1b1b; overflow: hidden; box-shadow: 0 2mm 5mm rgba(0,0,0,.25); background: #111; }
+  .phone img { display: block; width: 100%; }
+
+  /* results */
+  .big { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2.6mm; margin: 2mm 0 3mm; }
+  .big .s { border-radius: 3.5mm; padding: 3mm 2mm; text-align: center; color: #fff; background: var(--green); }
+  .big .s .v { font-size: 12mm; font-weight: 900; line-height: 1; }
+  .big .s .l { font-size: 3.7mm; opacity: .92; line-height: 1.2; margin-top: 1mm; }
+  .big .s:nth-child(2) { background: #3f7f3a; }
+  .big .s:nth-child(3) { background: #5d8f2c; }
+  .fig { width: 100%; display: block; }
+  .note { background: #fdf3dc; border-left: 1.4mm solid var(--amber); padding: 2mm 3mm; border-radius: 1.5mm; font-size: 3.9mm; margin-top: 2mm; }
+
+  .sdg { display: flex; gap: 2.4mm; margin-top: 2mm; }
+  .sdg div { flex: 1; color: #fff; border-radius: 2.5mm; padding: 2mm; font-size: 3.6mm; line-height: 1.15; }
+  .sdg div b { font-size: 7mm; display: block; line-height: 1; }
+  .refs { font-size: 3.35mm; color: var(--muted); line-height: 1.3; padding-left: 5mm; }
+  .refs li { margin: .5mm 0; }
+
+  footer { height: 43mm; background: var(--green-dd); color: var(--cream); margin-top: 0; display: flex; align-items: center; padding: 0 16mm; gap: 12mm; font-size: 4.6mm; }
+  footer .q { flex: 1; font-size: 7mm; font-style: italic; font-weight: 300; }
+  footer .q b { color: var(--amber); font-style: normal; font-weight: 800; }
+  footer .tech { font-size: 3.9mm; opacity: .85; text-align: right; line-height: 1.45; }
+</style>
+</head>
+<body>
+
+<header>
+  <svg class="tree" viewBox="0 0 48 48"><g fill="#FBF7EE"><circle cx="15" cy="20" r="7.5"/><circle cx="24" cy="14.5" r="9"/><circle cx="33" cy="20" r="7.5"/><circle cx="19.5" cy="24" r="6.5"/><circle cx="28.5" cy="24" r="6.5"/><path d="M21.6 26h4.8v8.2c0 2.2 2.4 3.9 5.6 4.8H16c3.2-.9 5.6-2.6 5.6-4.8z"/></g></svg>
+  <div class="h-top">
+    <svg class="logo" viewBox="0 0 48 48"><rect width="48" height="48" rx="14" fill="#2F6B4F" stroke="#FBF7EE" stroke-opacity=".35" stroke-width="1"/><g fill="#FBF7EE"><circle cx="15" cy="20" r="7.5"/><circle cx="24" cy="14.5" r="9"/><circle cx="33" cy="20" r="7.5"/><circle cx="19.5" cy="24" r="6.5"/><circle cx="28.5" cy="24" r="6.5"/><path d="M21.6 26h4.8v8.2c0 2.2 2.4 3.9 5.6 4.8H16c3.2-.9 5.6-2.6 5.6-4.8z"/></g><circle cx="36" cy="12" r="3.2" fill="#F2B544"/></svg>
+    <div class="brand">
+      <h1>OHARA</h1>
+      <div class="tag">where every memory matters</div>
+    </div>
+    <div class="h-sub">
+      <p>A voice-first companion for elders living with <span>dementia</span> — gentle brain games, family-voice reminders that ring like an alarm, and AI that notices change early, <span>in the elder's own language</span>.</p>
+      <p class="small">Elder tablet · family app · health-worker view · AI analysis service — one connected system, built and tested end to end.</p>
+    </div>
+    <div class="sih">
+      <span class="id">SIH26003</span>
+      <div class="who">Smart India Hackathon<br>Ministry of Development of<br>North Eastern Region (MDoNER)</div>
+    </div>
+  </div>
+  <div class="people">
+    <div class="grp"><b>Team</b>Aditi Vishwakarma · Kapil Goyal · Abhishek Verma · Anya Jain</div>
+    <div class="grp"><b>Guides</b>Dr. Shilpa Bhalerao · Prof. Nisha Rathi · Prof. Ashish Anjana</div>
+    <div class="inst">Department of Computer Science &amp; Information Technology<br><b>Acropolis Institute of Technology and Research, Indore</b></div>
+  </div>
+</header>
+
+<main>
+  <!-- ================= COLUMN 1 ================= -->
+  <section class="col">
+    <div class="card">
+      <h2><span class="n">1</span>The problem</h2>
+      <p>Dementia slowly takes away memory, routine and independence. In India most elders are cared for <b class="g">at home, by family</b> — who are often at work or in another city, and who notice decline only after a fall, a missed medicine or a lost way home.</p>
+      <div class="stats">
+        <div class="stat"><div class="v">55M+</div><div class="l">people live with dementia worldwide <sup>[1]</sup></div></div>
+        <div class="stat warn"><div class="v">~8.8M</div><div class="l">Indians aged 60+ estimated to have dementia <sup>[2]</sup></div></div>
+        <div class="stat"><div class="v">10M</div><div class="l">new cases worldwide every year <sup>[1]</sup></div></div>
+      </div>
+      <div class="pa">
+        <div class="hd">What goes wrong</div><div></div><div class="hd">What OHARA does</div>
+        <div class="p">Medicines forgotten; one notification is easy to ignore</div><div class="ar">→</div><div class="a">An <b>alarm</b> in a family member's voice that rings again every 5 min until <b>Done</b></div>
+        <div class="p">Apps are in English, tiny, and full of menus</div><div class="ar">→</div><div class="a">Big buttons, spoken prompts, <b>Assamese / Hindi / English</b> everywhere</div>
+        <div class="p">Decline noticed only in a crisis</div><div class="ar">→</div><div class="a">AI compares each elder with <b>their own usual</b> and flags change early</div>
+        <div class="p">Rural NE India: patchy internet</div><div class="ar">→</div><div class="a">Works <b>offline</b>; answers are queued and synced later</div>
+        <div class="p">Family far away, doctor rarely seen</div><div class="ar">→</div><div class="a">Live family dashboard, alerts, and a <b>health-worker</b> overview</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">2</span>Objectives</h2>
+      <ul class="tick">
+        <li>Keep elders engaged with <b>4 short, culturally familiar brain games</b> that adapt to their level — never punishing, hints never count as failure.</li>
+        <li>Make daily routine reliable with <b>persistent, voice-first reminders</b> (medicine, meals, walks, water).</li>
+        <li>Give families and health workers an <b>explainable</b> picture: which ability is slipping, at what time of day, compared with the elder's own baseline.</li>
+        <li>Respect language, privacy and low connectivity of <b>North-Eastern India</b>.</li>
+      </ul>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">3</span>A day with OHARA — Bina, 74, Guwahati</h2>
+      <div class="day">
+        <div class="slot"><div class="t">7:30</div><div class="d"></div><div>Tablet greets her <span class="as">“শুভ পুৱা, বীণা”</span>; one tap reads today's plan aloud in Assamese.</div></div>
+        <div class="slot alarm"><div class="t">8:00</div><div class="d"></div><div><b>Morning medicine</b> rings: soft bell, then her daughter Rina's recorded voice, a photo of the actual tablet. One tap: <b>Done</b>.</div></div>
+        <div class="slot"><div class="t">10:30</div><div class="d"></div><div>Plays <b>Who is this?</b> with her own family's photos, then <b>Sounds of Home</b>. Difficulty adjusts itself.</div></div>
+        <div class="slot alarm"><div class="t">13:00</div><div class="d"></div><div>Lunch reminder — she taps <b>“In 5 min”</b>. It rings again at 13:05. Done.</div></div>
+        <div class="slot alarm"><div class="t">20:00</div><div class="d"></div><div><b>Night medicine</b> not answered → rings every 5 minutes, words change to <i>“still waiting”</i>.</div></div>
+        <div class="slot alert"><div class="t">20:30</div><div class="d"></div><div>Still not done → Rina gets a <b>push alert</b>; at 20:45 an SMS / e-mail. She calls her mother.</div></div>
+        <div class="slot"><div class="t">Sun</div><div class="d"></div><div>Weekly AI report: “<b>Who is this?</b> 64% vs her usual 84% · <b>My Day</b> 58% slower · <b>Memory Match</b> is a strength · evening medicine missed 6×.”</div></div>
+      </div>
+      <h3>Four games, four abilities</h3>
+      <div class="games">
+        <div class="gm"><div class="e">🃏</div><b>Memory Match</b>short-term memory</div>
+        <div class="gm"><div class="e">👵</div><b>Who is this?</b>face &amp; name recognition</div>
+        <div class="gm"><div class="e">🌅</div><b>My Day</b>routine &amp; sequencing</div>
+        <div class="gm"><div class="e">🔔</div><b>Sounds of Home</b>listening attention</div>
+      </div>
+    </div>
+
+    <div class="card grow">
+      <h2><span class="n">4</span>Built for elders, safe for families</h2>
+      <div class="duo" style="grid-template-columns: 1fr 1.25fr; align-items:start; gap:5mm">
+        <div><div class="phone"><img src="img/elder-phone-alarm-en.png" alt=""></div><div class="cap">Same alarm on a phone, in English</div></div>
+        <ul class="tick small">
+          <li><b>No passwords for the elder</b> — the tablet is paired once with a 6-digit code from the family app</li>
+          <li><b>SOS</b> button on every screen; spoken instructions</li>
+          <li>Kind words: “Still to do”, never “Failed” or “Missed” on the elder's screen</li>
+          <li>Family records <b>their own voice</b> and photos for reminders and games</li>
+          <li><b>Inactivity alert</b> if the tablet is untouched for 6 waking hours, or goes silent</li>
+          <li>Sign-in by <b>e-mail one-time code</b>; role-based access — each family sees only their elder</li>
+          <li>Rate limits, ownership checks on every photo and clip, deleted data purged nightly</li>
+          <li>Installable PWA: works on any low-cost Android tablet, no app store needed</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= COLUMN 2 ================= -->
+  <section class="col">
+    <div class="card">
+      <h2><span class="n">5</span>System architecture</h2>
+      <div class="arch">
+        <div class="lane">Who uses it</div>
+        <div class="box u"><b>Elder tablet</b>installable PWA, paired by code — no password, big touch targets, voice</div>
+        <div class="box u"><b>Family app</b>schedule, voice recordings, photos, live dashboard &amp; AI insights</div>
+        <div class="box u"><b>Health worker</b>overview of all elders, risk flags, weekly reports</div>
+        <div class="flow">▼ HTTPS · JWT · offline outbox ▼</div>
+        <div class="lane">Backend — Node.js · Express 5 · Prisma</div>
+        <div class="box s"><b>Auth</b>e-mail OTP (Gmail SMTP), device pairing, roles</div>
+        <div class="box s"><b>Reminder engine</b>cron: ring → repeat → missed → escalate</div>
+        <div class="box s"><b>Alerts</b>web push, SMS, e-mail, inactivity &amp; SOS</div>
+        <div class="box x span2"><b>PostgreSQL</b>23 data models · patients, sessions, reminders, devices, alerts, media</div>
+        <div class="box x"><b>Media</b>family photos &amp; voice clips</div>
+        <div class="flow">▼ internal API (keyed) ▼</div>
+        <div class="lane">AI service — Python · FastAPI · NumPy</div>
+        <div class="box ai"><b>Adaptive difficulty</b>Elo rating → level 1–10</div>
+        <div class="box ai"><b>Decline detector</b>EWMA baseline + z-score persistence</div>
+        <div class="box ai"><b>Analysis engine</b>per-game, per-ability, time of day, plan</div>
+        <div class="box x span3"><b>Voice layer</b>family recording · device text-to-speech · Bhashini (Govt. of India) Indic TTS · cached &amp; offline-safe</div>
+      </div>
+      <p class="small muted" style="margin-top:2.4mm">19 backend modules · 81 API routes · 6 scheduled jobs (reminders, inactivity, silent device, daily activity, nightly analysis, purge) · 158 automated tests.</p>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">6</span>The reminder that behaves like an alarm</h2>
+      <p class="small">A single notification is easy to miss for someone with memory loss. OHARA keeps asking — kindly — until the task is marked done.</p>
+      <div class="ladder">
+        <div class="rung"><div class="c">0′</div><b>Due</b><br>bell + family voice, said twice, full screen</div>
+        <div class="rung"><div class="c">+5′</div><b>Rings again</b><br>every 5 min; “still waiting” wording</div>
+        <div class="rung"><div class="c">“5′”</div><b>Snooze</b><br>“In 5 min” — max 6 times, then “please do it now”</div>
+        <div class="rung"><div class="c">30′</div><b>Family alert</b><br>push to caregiver, once per reminder</div>
+        <div class="rung"><div class="c">45′</div><b>SMS / e-mail</b><br>keeps ringing up to 3 h</div>
+      </div>
+      <div class="duo" style="margin-top:3.5mm; grid-template-columns: 1.55fr 1fr; align-items:center">
+        <div>
+          <div class="shot"><img src="img/elder-alarm-as.png" alt=""></div>
+          <div class="cap">The alarm on Bina's tablet, in Assamese, 2 min after it was due</div>
+        </div>
+        <ul class="tick small">
+          <li>Works with the screen locked: system notification + service worker</li>
+          <li>Offline: <b>Done</b> is saved on the tablet and synced when the network returns</li>
+          <li>No sirens, no countdowns, no red — calm by design</li>
+          <li>Photo of the real tablet or bottle</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">7</span>Voice in the elder's own language</h2>
+      <p class="small">Every screen, game instruction, hint and reminder is written and spoken in Assamese, Hindi or English. The best available voice is chosen automatically:</p>
+      <div class="chain">
+        <div class="k"><b>1. Family</b>their own recorded message</div><div class="ar">›</div>
+        <div class="k"><b>2. Device</b>installed Assamese / Hindi voice</div><div class="ar">›</div>
+        <div class="k"><b>3. Bhashini</b>Govt. Indic neural TTS</div><div class="ar">›</div>
+        <div class="k"><b>4. Bengali</b>closest script for Assamese</div><div class="ar">›</div>
+        <div class="k"><b>5. English</b>last resort, never silent</div>
+      </div>
+    </div>
+
+    <div class="card grow">
+      <h2><span class="n">8</span>Methodology — the AI inside</h2>
+      <div class="method">
+        <div class="m">
+          <h4>① Adaptive difficulty (Elo)</h4>
+          <span class="f">E = 1 / (1 + 10<sup>(L − R)/400</sup>)</span>
+          <span class="f">R′ = R + K (S − E)</span>
+          S = 1 clean · <b>0.7 with hint</b> · 0 wrong. K = 32 while calibrating, then 16. Target success ≈ 78%; level moves at most ±1 per session.
+        </div>
+        <div class="m">
+          <h4>② Personal baseline (EWMA)</h4>
+          <span class="f">b<sub>t</sub> = α·x<sub>t</sub> + (1 − α)·b<sub>t−1</sub>, α = 0.08</span>
+          Learnt from the elder's first sessions <b>per game</b> — each person is compared only with themselves, never with a population norm.
+        </div>
+        <div class="m">
+          <h4>③ Decline detection</h4>
+          <span class="f">z = (x − b) / max(σ, ε)</span>
+          Mild |z| ≥ 1.5 · moderate ≥ 2.0 · sharp ≥ 2.8. An alert needs the change to <b>persist for 3 sessions</b> — one bad day is never an alarm. Speed metrics are inverted.
+        </div>
+        <div class="m">
+          <h4>④ Analysis engine</h4>
+          Per game: accuracy vs usual, seconds per answer, hints. Mapped to <b>4 abilities</b>; time-of-day pattern; reminder adherence; inactivity; a plain-language weekly plan for the family.
+        </div>
+      </div>
+      <img class="fig" style="margin-top:3mm" src="img/decline.svg" alt="">
+      <div class="cap">Real output of the detector on three simulated elders: baseline (green), onset (amber), first alert (red).</div>
+    </div>
+  </section>
+
+  <!-- ================= COLUMN 3 ================= -->
+  <section class="col">
+    <div class="card">
+      <h2><span class="n">9</span>Results</h2>
+      <p class="small">Synthetic cohort of 100 elders (50 stable, 30 slow decline, 20 sharp drop), run through the same code as production:</p>
+      <div class="big">
+        <div class="s"><div class="v">0%</div><div class="l">false alarms<br>0 of 50 stable</div></div>
+        <div class="s"><div class="v">100%</div><div class="l">slow declines found<br>30 of 30 · ~15 days</div></div>
+        <div class="s"><div class="v">100%</div><div class="l">sharp drops found<br>20 of 20 · 1.9 days</div></div>
+      </div>
+      <h3>Live analysis of the demo elder (last 7 days)</h3>
+      <img class="fig" src="img/pergame.svg" alt="">
+      <div class="cap">Who is this? 64% vs usual 84% · My Day 8.5 s vs 5.4 s per answer (58% slower) · Memory Match a strength · 28 of 42 reminders done · played 7 of 7 days</div>
+      <div class="stats" style="grid-template-columns: repeat(4,1fr)">
+        <div class="stat"><div class="v">114</div><div class="l">backend tests passing</div></div>
+        <div class="stat"><div class="v">44</div><div class="l">AI-service tests passing</div></div>
+        <div class="stat"><div class="v">3</div><div class="l">languages, every screen</div></div>
+        <div class="stat"><div class="v">5′</div><div class="l">alarm repeat until done</div></div>
+      </div>
+      <div class="note"><b>Honest note:</b> results are on simulated data. OHARA supports care and early conversation with a doctor — it is <b>not a diagnostic tool</b>.</div>
+    </div>
+
+    <div class="card">
+      <h2><span class="n">10</span>The app, running</h2>
+      <div class="duo">
+        <div><div class="shot"><img src="img/elder-home-as.png" alt=""></div><div class="cap">Elder home — Assamese</div></div>
+        <div><div class="shot"><img src="img/elder-game-who-as.png" alt=""></div><div class="cap">“Who is this?” with family photos</div></div>
+        <div><div class="shot"><img src="img/caregiver-insights.png" alt=""></div><div class="cap">Family: AI insights &amp; weekly plan</div></div>
+        <div><div class="shot"><img src="img/health-worker.png" alt=""></div><div class="cap">Health worker: all elders at a glance</div></div>
+        <div><div class="shot"><img src="img/elder-game-myday-as.png" alt=""></div><div class="cap">“My Day” — put the day in order</div></div>
+        <div><div class="shot"><img src="img/caregiver-dashboard.png" alt=""></div><div class="cap">Family dashboard: today, live</div></div>
+      </div>
+    </div>
+
+    <div class="card grow">
+      <h2><span class="n">11</span>Conclusion &amp; future scope</h2>
+      <p class="small">OHARA turns a tablet into a patient, familiar companion: it <b>speaks the elder's language</b>, <b>keeps reminding until the task is done</b>, and gives families an <b>early, explainable signal</b> of change — while working on weak networks.</p>
+      <h3>Next</h3>
+      <ul class="tick small">
+        <li>Field pilot with ASHA workers in Assam; validation with clinicians</li>
+        <li>More languages via Bhashini (Bodo, Manipuri, Khasi, Mizo)</li>
+        <li>Android app with native full-screen alarms; smart-speaker mode</li>
+        <li>Federated learning so data never leaves the home</li>
+      </ul>
+      <div class="sdg">
+        <div style="background:#4c9f38"><b>3</b>Good health &amp; well-being</div>
+        <div style="background:#dd1367"><b>10</b>Reduced inequalities</div>
+        <div style="background:#2F6B4F"><b>NE</b>Digital inclusion of North-East India</div>
+      </div>
+      <h3>References</h3>
+      <ol class="refs">
+        <li>World Health Organization. <i>Dementia — fact sheet</i>, 2023.</li>
+        <li>Lee J. et al. Prevalence of dementia in India: LASI-DAD. <i>Alzheimer's &amp; Dementia</i>, 2023.</li>
+        <li>Elo A. E. <i>The Rating of Chessplayers, Past and Present</i>, 1978.</li>
+        <li>Roberts S. W. Control chart tests based on geometric moving averages. <i>Technometrics</i>, 1959.</li>
+        <li>Bhashini — National Language Translation Mission, MeitY, Govt. of India.</li>
+      </ol>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="q">“Not another app to remember — <b>a voice they already trust</b>, reminding them until it's done.”</div>
+  <div class="tech">React · TypeScript · Vite · Tailwind · PWA<br>Node.js · Express · Prisma · PostgreSQL<br>Python · FastAPI · NumPy · Bhashini TTS</div>
+</footer>
+
+</body>
+</html>

@@ -19,7 +19,7 @@ export const PatientLayout = () => {
   const info = usePatientInfo();
   const me = useOutletContext<MeResponse>();
   const t = useT();
-  const pending = useSchedule().schedule.filter((x) => x.status === 'next' || x.status === 'later' || x.status === 'snoozed').length;
+  const pending = useSchedule().schedule.filter((x) => x.status !== 'done').length;
   const textSize = useUiStore((s) => s.settings.textSize);
   const name = me.patient?.displayName ?? info.displayName;
   useReminderClock();

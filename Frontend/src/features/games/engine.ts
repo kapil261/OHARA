@@ -29,7 +29,7 @@ export interface SessionStats {
 export interface Game {
   id: string;
   start(level: number): Round;
-  answer(roundId: string, choice: string): { correct: boolean; hint?: string; next?: Round; done?: boolean };
+  answer(roundId: string, choice: string): { correct: boolean; hint?: string; hintEn?: string; next?: Round; done?: boolean };
   finish(): SessionStats;
 }
 
@@ -79,7 +79,9 @@ export interface ChoiceStep {
   prompt: string;
   choices: string[];
   answer: string;
+  /** In the patient's language; hintEn is the same hint in English, for a device with no voice for that language. */
   hint: string;
+  hintEn?: string;
 }
 
 /** A multiple-choice game (Who is this?, Sounds of Home, My Day) built on the Game contract. */
@@ -99,7 +101,7 @@ export function createChoiceGame(id: string, steps: ChoiceStep[], roundOf: (step
       if (choice !== step.answer) {
         s.miss();
         s.hint();
-        return { correct: false, hint: step.hint };
+        return { correct: false, hint: step.hint, hintEn: step.hintEn };
       }
       s.correct();
       const prevRound = roundOf(i);

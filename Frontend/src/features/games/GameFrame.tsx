@@ -1,7 +1,8 @@
 import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon, Page, TreeLines, TreeMark } from '../../components/ui';
-import { speak, stopSpeaking } from '../../lib/voice';
+import { sayPt, usePt, type PatientStrings } from '../../i18n/patient';
+import { stopSpeaking } from '../../lib/voice';
 import { recordSession } from '../../lib/data';
 import type { Game } from '../../lib/models';
 import type { SessionStats } from './engine';
@@ -15,43 +16,48 @@ const LeafProgress = ({ step, total }: { step: number; total: number }) => (
   </div>
 );
 
-/** Shared game frame: title, the spoken instruction, leaf progress, and a way back. */
+/**
+ * Shared game frame: title, the spoken instruction, leaf progress, and a way back.
+ * `say` picks the instruction from the strings table, so it is shown and spoken in the patient's language.
+ */
 export const GameFrame = ({
-  title,
-  instruction,
+  gameId,
+  say,
   step,
   total,
   children,
 }: {
-  title: string;
-  instruction: string;
+  gameId: keyof PatientStrings['game'];
+  say: (s: PatientStrings) => string;
   step: number;
   total: number;
   children: ReactNode;
 }) => {
+  const p = usePt();
+  const instruction = say(p);
   useEffect(() => {
-    const t = window.setTimeout(() => speak(instruction), 350);
+    const t = window.setTimeout(() => sayPt(say), 350);
     return () => {
       window.clearTimeout(t);
       stopSpeaking();
     };
-  }, [instruction]);
+  }, [instruction]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <Page>
       <header className="flex flex-wrap items-center justify-between gap-4">
         <Link to="/patient/play" className="btn-secondary no-underline">
-          <Icon.Back /> Games
+          <Icon.Back /> {p.games}
         </Link>
         <LeafProgress step={step} total={total} />
       </header>
       <section className="card flex animate-rise flex-col gap-2 p-6 sm:flex-row sm:items-center sm:gap-5">
         <div className="min-w-0 flex-1">
-          <p className="eyebrow">{title}</p>
+          <p className="eyebrow">{p.game[gameId].title}</p>
           <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{instruction}</h1>
         </div>
-        <button type="button" className="btn-secondary shrink-0" onClick={() => speak(instruction, { force: true })} aria-label="Say it again">
-          <Icon.Speaker className="h-7 w-7" /> Again
+        <button type="button" className="btn-secondary shrink-0" onClick={() => sayPt(say, { force: true })} aria-label={p.again}>
+          <Icon.Speaker className="h-7 w-7" /> {p.again}
         </button>
       </section>
       {children}
@@ -77,8 +83,9 @@ export const useSetting = (name: string, fallback: number, min = 1, max = 99) =>
 };
 
 /** Every session ends here, on a win. Records the session (for the caregiver) exactly once. */
-export const WinScreen = ({ gameId, stats, onAgain }: { gameId: string; gameTitle?: string; stats: SessionStats; onAgain: () => void }) => {
+export const WinScreen = ({ gameId, stats, onAgain }: { gameId: string; stats: SessionStats; onAgain: () => void }) => {
   const run = useContext(GameRun);
+  const p = usePt();
   const saved = useRef(false);
   useEffect(() => {
     if (!saved.current) {
@@ -86,7 +93,7 @@ export const WinScreen = ({ gameId, stats, onAgain }: { gameId: string; gameTitl
       // The backend stores it, picks the next level and checks for changes against the personal baseline.
       void recordSession({ gameId, level: run?.game.level ?? 1, durationMs: run ? Date.now() - run.startedAt : 0, ...stats });
     }
-    const t = window.setTimeout(() => speak('You did it! Well done. Your tree has a new leaf.'), 300);
+    const t = window.setTimeout(() => sayPt((s) => s.winSpeech), 300);
     return () => window.clearTimeout(t);
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -98,15 +105,15 @@ export const WinScreen = ({ gameId, stats, onAgain }: { gameId: string; gameTitl
           <TreeMark className="h-20 w-20" />
         </span>
         <div className="relative">
-          <h1 className="text-4xl font-extrabold tracking-tight">You did it 🌿</h1>
-          <p className="mt-2 text-xl text-white/85">Well done. Your tree has a new leaf.</p>
+          <h1 className="text-4xl font-extrabold tracking-tight">{p.youDidIt} 🌿</h1>
+          <p className="mt-2 text-xl text-white/85">{p.newLeaf}</p>
         </div>
         <div className="relative flex flex-col gap-3 sm:flex-row">
           <button type="button" className="btn bg-white text-ohara-night hover:bg-ohara-lime" onClick={onAgain}>
-            <Icon.Refresh className="h-6 w-6" /> Play again
+            <Icon.Refresh className="h-6 w-6" /> {p.playAgain}
           </button>
           <Link to="/patient/play" className="btn border border-white/40 text-white no-underline hover:bg-white/10">
-            <Icon.Play className="h-6 w-6" /> Other games
+            <Icon.Play className="h-6 w-6" /> {p.otherGames}
           </Link>
         </div>
       </section>

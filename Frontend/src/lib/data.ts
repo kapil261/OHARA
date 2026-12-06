@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { api } from './api';
+import { api, isApiError } from './api';
 import type { CareAlert, FamilyMember, Game, Hue, ScheduleItem, ScheduleKind, ScheduleStatus } from './models';
 import { queryClient } from './queryClient';
 import { useAuthStore } from '../store/authStore';
@@ -119,7 +119,7 @@ export function useSchedule() {
   const q = useQuery({
     enabled: !!id,
     queryKey: keys.schedule(id),
-    queryFn: () => api.get<{ items: ApiScheduleItem[] }>(`${base(id)}/schedule`).then((r) => r.items.map(toItem)),
+    queryFn: () => api.get<{ items: ApiScheduleItem[] }>(`${base(id)}/schedule`).then((r) => withOutbox(id, r.items.map(toItem))),
     refetchInterval: REFRESH,
   });
   return { schedule: q.data ?? [], loading: q.isPending && !!id, error: q.error };
@@ -198,19 +198,107 @@ export const mutate = async <T>(fn: () => Promise<T>, ...which: string[]): Promi
 
 // ---------- actions ----------
 
-export const setStatus = (id: string, status: ScheduleStatus) =>
-  write(
-    () =>
-      api.post(
-        `${base()}/reminders/${encodeURIComponent(id)}/events`,
-        status === 'done' ? { status: 'done' } : status === 'snoozed' ? { status: 'snoozed', snoozeMinutes: 10 } : { status: 'pending' },
-      ),
-    'schedule',
-    'alerts',
-  );
+/** Show the answer on screen at once (also offline), before the server confirms it. */
+const markLocally = (id: string, status: ScheduleStatus) =>
+  queryClient.setQueryData<ScheduleItem[]>(keys.schedule(pid()), (old) => old?.map((s) => (s.id === id ? { ...s, status } : s)));
 
-export const upsertReminder = (item: Omit<ScheduleItem, 'id' | 'status'> & { id?: string }) => {
-  const body = { kind: item.kind.toUpperCase(), time: item.time, title: item.title, detail: item.detail || undefined, voiceBy: item.voice || undefined };
+/**
+ * Answers to reminders (Done / Undo) wait in an outbox until the server has them, so a weak network
+ * never loses a "Done". Losing one would raise a false "missed" alert for the family, and the elder might
+ * be reminded to take a medicine again. Each answer carries its own id and time, so a retry is never counted twice.
+ */
+type Queued = { clientId: string; patientId: string; reminderId: string; status: 'done' | 'pending'; at: string };
+const OUTBOX = 'ohara.outbox';
+const readOutbox = (): Queued[] => {
+  try {
+    return JSON.parse(localStorage.getItem(OUTBOX) ?? '[]') as Queued[];
+  } catch {
+    return [];
+  }
+};
+const writeOutbox = (q: Queued[]) => {
+  try {
+    localStorage.setItem(OUTBOX, JSON.stringify(q));
+  } catch {
+    /* storage full or private mode: the answer is still sent once */
+  }
+};
+
+let flushing: Promise<void> | null = null;
+/** Send everything waiting in the outbox. Safe to call any time. */
+export function flushOutbox(): Promise<void> {
+  flushing ??= (async () => {
+    for (const q of readOutbox()) {
+      try {
+        await api.post(`/patients/${encodeURIComponent(q.patientId)}/reminders/${encodeURIComponent(q.reminderId)}/events`, {
+          status: q.status,
+          clientId: q.clientId,
+          at: q.at,
+        });
+      } catch (e) {
+        // Offline or a server hiccup: keep it for the next try. A 4xx will never succeed: drop it.
+        if (!(isApiError(e) && e.status >= 400 && e.status < 500 && e.status !== 401 && e.status !== 408 && e.status !== 429)) continue;
+      }
+      writeOutbox(readOutbox().filter((x) => x.clientId !== q.clientId));
+    }
+  })().finally(() => {
+    flushing = null;
+    void refresh('schedule', 'alerts');
+  });
+  return flushing;
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('online', () => void flushOutbox());
+  window.setInterval(() => readOutbox().length && void flushOutbox(), 60_000);
+}
+
+/** Answers not yet on the server, shown on screen as if they were. */
+const withOutbox = <T extends ScheduleItem>(patientId: string | null, items: T[]): T[] => {
+  const q = readOutbox().filter((x) => x.patientId === patientId);
+  if (!q.length) return items;
+  return items.map((s) => {
+    const last = q.filter((x) => x.reminderId === s.id).pop();
+    return last ? { ...s, status: last.status === 'done' ? ('done' as const) : s.status === 'done' ? ('later' as const) : s.status } : s;
+  });
+};
+
+export const setStatus = async (id: string, status: ScheduleStatus) => {
+  markLocally(id, status);
+  if (status === 'snoozed') return (await snoozeReminder(id)) === 'ok';
+  const patientId = pid();
+  if (!patientId) return false;
+  const clientId = typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `${Date.now()}-${Math.random()}`;
+  writeOutbox([...readOutbox(), { clientId, patientId, reminderId: id, status: status === 'done' ? 'done' : 'pending', at: new Date().toISOString() }]);
+  await flushOutbox();
+  return !readOutbox().some((x) => x.clientId === clientId);
+};
+
+/**
+ * "In 5 min" on a ringing reminder. 'limit' when the server refuses more snoozes for this reminder;
+ * 'offline' when it could not be reached (the screen still snoozes locally and rings again).
+ */
+export async function snoozeReminder(id: string): Promise<'ok' | 'limit' | 'offline'> {
+  try {
+    await api.post(`${base()}/reminders/${encodeURIComponent(id)}/events`, { status: 'snoozed', snoozeMinutes: 5 });
+    return 'ok';
+  } catch (e) {
+    return isApiError(e) && e.status === 409 ? 'limit' : 'offline';
+  } finally {
+    await refresh('schedule');
+  }
+}
+
+/** `voiceMediaId`: a new recording's id, null to remove the recording, undefined to keep it as it is. */
+export const upsertReminder = (item: Omit<ScheduleItem, 'id' | 'status'> & { id?: string; voiceMediaId?: string | null }) => {
+  const body = {
+    kind: item.kind.toUpperCase(),
+    time: item.time,
+    title: item.title,
+    detail: item.detail || undefined,
+    voiceBy: item.voice || undefined,
+    ...(item.voiceMediaId !== undefined ? { voiceMediaId: item.voiceMediaId } : {}),
+  };
   return mutate(
     () => (item.id ? api.patch(`${base()}/reminders/${encodeURIComponent(item.id)}`, body) : api.post(`${base()}/reminders`, body)),
     'schedule',

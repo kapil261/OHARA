@@ -77,7 +77,8 @@ export interface HwPatient {
   reason: string;
   lastSeen: string;
   adherence: number; // 0..1 medicine reminders done this week
-  trend: number[]; // daily activity vs own baseline, last 7 days
+  trend: number[]; // daily reminder adherence (0..1), last 7 days
+  activity: number[]; // minutes of brain games per day, last 7 days
   caregiver: string;
 }
 

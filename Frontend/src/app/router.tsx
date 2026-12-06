@@ -12,6 +12,7 @@ import { PatientSettingsPage } from '../features/patient/SettingsPage';
 import { GamePage } from '../features/games/Games';
 import { CaregiverFamily, CaregiverReport, CaregiverSchedule, CaregiverSettings } from '../features/caregiver/CaregiverTools';
 import { CaregiverLayout } from '../features/caregiver/CaregiverLayout';
+import { CaregiverInsights } from '../features/caregiver/CaregiverInsights';
 import { CaregiverAlerts, CaregiverOverview, CaregiverTeam } from '../features/caregiver/CaregiverPages';
 import { HealthWorkerLayout, HealthWorkerPatients } from '../features/healthworker/HealthWorkerView';
 import { AdminContent, AdminLayout, AdminSystem } from '../features/admin/AdminView';
@@ -42,6 +43,7 @@ export const App = () => (
         <Route path="/caregiver/schedule" element={<CaregiverSchedule />} />
         <Route path="/caregiver/family" element={<CaregiverFamily />} />
         <Route path="/caregiver/alerts" element={<CaregiverAlerts />} />
+        <Route path="/caregiver/insights" element={<CaregiverInsights />} />
         <Route path="/caregiver/report" element={<CaregiverReport />} />
         <Route path="/caregiver/settings" element={<CaregiverSettings />} />
         <Route path="/caregiver/team" element={<CaregiverTeam />} />

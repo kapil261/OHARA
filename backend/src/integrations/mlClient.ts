@@ -58,4 +58,32 @@ export interface DeclineIn {
   sessions: { accuracy: number; responseTimeMs: number; playedAt?: string }[];
   baseline?: Record<string, BaselineMetricIn>;
 }
-export const mlDecline = (input: DeclineIn) => call<{ decline: boolean; score?: number; reason?: string }>('/decline', input);
+/** `flagged: false` with `decline: true` means a mild change, logged for trend monitoring but not alerted. */
+export const mlDecline = (input: DeclineIn) =>
+  call<{ decline: boolean; score?: number; reason?: string; flagged?: boolean; severity?: string; metric?: string }>('/decline', input);
+
+export interface AnalysisIn {
+  patientId: string;
+  name: string;
+  today: string;
+  nowMinute: number;
+  dates: string[];
+  sessions: {
+    gameId: string;
+    level: number;
+    accuracy: number;
+    responseTimeMs: number;
+    hintsUsed: number;
+    rounds: number;
+    durationMs: number;
+    date: string;
+    minute: number;
+  }[];
+  reminders: { title: string; kind: string; date: string; dueMinute: number; status: string; doneMinute: number | null; delayMinutes: number | null }[];
+  minutesSinceLastActivity: number | null;
+  activityBaselineMinutes: number | null;
+  wakeStartMinute: number;
+  wakeEndMinute: number;
+}
+/** Full care analysis (per game, per ability, routine, inactivity, recommendations). Null when the AI service is unavailable. */
+export const mlAnalysis = (input: AnalysisIn) => call<Record<string, unknown>>('/analysis', input);

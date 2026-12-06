@@ -191,17 +191,24 @@ export const deviceOnline = (d: Device) => Boolean(d.lastSeenAt && Date.now() - 
 // ---------- media (Cloudinary, signed direct upload) ----------
 
 /** Upload a photo straight from the browser to Cloudinary, then register it with the API. Returns the media id. */
-export async function uploadPhoto(file: File, opts: { label?: string; personName?: string; purpose?: string } = {}): Promise<string> {
-  const sign = await api.post<{ uploadUrl: string; fields: Record<string, string | number> }>(`${base()}/media/sign`, { kind: 'photo' });
+type UploadOpts = { label?: string; personName?: string; purpose?: string };
+
+async function uploadMedia(kind: 'photo' | 'voice', file: Blob, opts: UploadOpts): Promise<string> {
+  const sign = await api.post<{ uploadUrl: string; fields: Record<string, string | number> }>(`${base()}/media/sign`, { kind });
   const form = new FormData();
   for (const [k, v] of Object.entries(sign.fields)) form.append(k, String(v));
   form.append('file', file);
   const res = await fetch(sign.uploadUrl, { method: 'POST', body: form });
-  if (!res.ok) throw new Error('The photo could not be uploaded. Please try again.');
+  if (!res.ok) throw new Error(`The ${kind === 'photo' ? 'photo' : 'recording'} could not be uploaded. Please try again.`);
   const uploaded = (await res.json()) as { public_id: string };
-  const m = await api.post<{ id: string }>(`${base()}/media`, { kind: 'photo', publicId: uploaded.public_id, ...opts });
+  const m = await api.post<{ id: string }>(`${base()}/media`, { kind, publicId: uploaded.public_id, ...opts });
   return m.id;
 }
+
+export const uploadPhoto = (file: File, opts: UploadOpts = {}) => uploadMedia('photo', file, opts);
+
+/** A recorded voice message (e.g. a family member reading out a reminder). Returns the media id. */
+export const uploadVoice = (clip: Blob, opts: UploadOpts = {}) => uploadMedia('voice', clip, opts);
 
 // ---------- health worker ----------
 
@@ -214,7 +221,7 @@ export function useHwPatients(): { patients: HwRow[]; loading: boolean } {
   const q = useQuery({
     enabled: !!token,
     queryKey: ['hw-patients'],
-    queryFn: async () => (await api.get<ApiHwPatient[]>('/health-worker/patients')).map((p) => ({ ...p, age: p.age ?? 0 })),
+    queryFn: async () => (await api.get<ApiHwPatient[]>('/health-worker/patients')).map((p) => ({ ...p, age: p.age ?? 0, activity: p.activity ?? [] })),
     refetchInterval: 30_000,
   });
   return { patients: q.data ?? [], loading: !!token && q.isPending };
@@ -251,3 +258,100 @@ export function useConsentStatus() {
 export const deletePatient = () => mutate(() => api.delete(`${base()}`), 'me');
 
 export const currentPatientPath = () => base(pid());
+
+// ---------- care analysis (AI service) ----------
+
+export type GameStatus = 'strong' | 'steady' | 'needs_focus' | 'establishing' | 'not_played';
+export type GameAnalysis = {
+  gameId: string;
+  title: string;
+  ability: string;
+  abilityLabel: string;
+  trains: string;
+  status: GameStatus;
+  sessions: number;
+  minutes: number;
+  score: number | null;
+  usualScore: number | null;
+  accuracy: number | null;
+  usualAccuracy: number | null;
+  secPerAnswer: number | null;
+  usualSecPerAnswer: number | null;
+  referenceSecPerAnswer: number | null;
+  slowerByPct: number | null;
+  hintsPerSession: number | null;
+  level: number | null;
+  levelChange: number;
+  findings: string[];
+};
+export type AbilityAnalysis = { ability: string; label: string; what: string; everyday: string; games: string[]; score: number | null; usualScore: number | null; status: GameStatus };
+export type DayAnalysis = {
+  date: string;
+  minutes: number;
+  minutesByGame: Record<string, number>;
+  sessions: number;
+  score: number | null;
+  remindersDue: number;
+  remindersDone: number;
+  remindersMissed: number;
+  firstActive: string | null;
+  lastActive: string | null;
+  active: boolean;
+};
+export type TimelineItem = { minute: number; time: string; type: 'game' | 'reminder'; gameId?: string; kind?: string; title: string; detail: string; status: 'done' | 'missed' | 'waiting' | 'upcoming' };
+export type Recommendation = { priority: 'high' | 'medium' | 'low'; area: string; text: string; gameId?: string; everyday?: string | null };
+export type Analysis = {
+  available: true;
+  rangeDays: number;
+  from: string;
+  to: string;
+  generatedAt: string;
+  overall: { score: number | null; usualScore: number | null; trend: 'up' | 'steady' | 'down' | 'establishing' | 'no data'; headline: string };
+  games: GameAnalysis[];
+  abilities: AbilityAnalysis[];
+  days: DayAnalysis[];
+  today: TimelineItem[];
+  engagement: {
+    totalMinutes: number;
+    avgMinutesPerDay: number;
+    usualMinutesPerDay: number | null;
+    vsUsualPct: number | null;
+    activeDays: number;
+    gameDays: number;
+    days: number;
+    daysWithoutGamesInARow: number;
+    byPeriod: { period: string; sessions: number; minutes: number; accuracy: number | null }[];
+    bestPeriod: string | null;
+    minutesShareByGame: Record<string, number>;
+  };
+  reminders: {
+    due: number;
+    done: number;
+    missed: number;
+    adherence: number | null;
+    byKind: { kind: string; label: string; due: number; done: number; missed: number; adherence: number | null; typicalDelayMinutes: number | null }[];
+    mostMissed: { title: string; missed: number }[];
+    missedByPeriod: Record<string, number>;
+  };
+  inactivity: { status: 'active' | 'quiet' | 'inactive' | 'unknown'; label: string; minutesSinceLastActivity: number | null; alertAfterMinutes: number; wakingHours: boolean };
+  lastActivity: { at: string; date: string; time: string } | null;
+  strengths: string[];
+  weakPoints: string[];
+  recommendations: Recommendation[];
+  plan: { bestTime: string; totalMinutes: number; steps: { gameId: string; title: string; minutes: number; level: number; why: string }[] };
+  method: string;
+  disclaimer: string;
+};
+export type AnalysisUnavailable = { available: false; reason: string; lastActivity: Analysis['lastActivity']; minutesSinceLastActivity: number | null };
+
+/** Per-game, per-ability, routine and inactivity analysis computed by the AI service for the chosen range. */
+export function useAnalysis(range: 7 | 14 | 30 = 7) {
+  const { live, patient } = useLive();
+  const q = useQuery({
+    enabled: live,
+    queryKey: ['analysis', patient, range],
+    queryFn: () => api.get<Analysis | AnalysisUnavailable>(`/patients/${encodeURIComponent(patient!)}/analysis?range=${range}`),
+    refetchInterval: 60_000,
+  });
+  return { analysis: q.data ?? null, loading: live && q.isPending, error: q.error };
+}

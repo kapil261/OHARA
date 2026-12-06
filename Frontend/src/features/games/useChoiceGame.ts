@@ -21,7 +21,7 @@ export function useChoiceGame(id: string, build: () => { steps: ChoiceStep[]; ro
     if (!res.correct) {
       if (res.hint) {
         setHint(res.hint);
-        speak(res.hint);
+        speak(res.hint, { en: res.hintEn });
       }
       setDimmed((d) => [...d, choice]);
       return;

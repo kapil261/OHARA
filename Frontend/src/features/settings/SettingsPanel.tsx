@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { Icon, Section } from '../../components/ui';
 import { LANG_LABEL } from '../../i18n/strings';
-import { canSpeak, speak } from '../../lib/voice';
+import { PATIENT, sayPt, usePt } from '../../i18n/patient';
+import { canSpeak, voiceRoute } from '../../lib/voice';
 import { errorMessage } from '../../lib/api';
 import { updatePatientSettings } from '../../lib/live';
 import { enablePush, pushPermission } from '../../lib/push';
@@ -47,66 +48,79 @@ export const SettingsPanel = ({ forName }: { forName?: string }) => {
   const isDevice = useAuthStore((s) => s.isDevice);
   const [error, setError] = useState<string | null>(null);
   const [push, setPush] = useState(pushPermission());
-  const update = async (p: Partial<Settings>) => {
+  // The elder sees their own language; the caregiver's copy of this panel stays in English.
+  const elderWords = usePt();
+  const p = isDevice ? elderWords : PATIENT.en;
+  const route = voiceRoute(settings.lang);
+  const update = async (patch: Partial<Settings>) => {
     const before = settings;
-    set(p);
+    set(patch);
     setError(null);
     try {
       await updatePatientSettings({
-        ...(p.lang ? { language: LANG_NAME[p.lang] } : {}),
-        ...(p.textSize ? { textSize: p.textSize } : {}),
-        ...(p.voiceOn !== undefined ? { voiceOn: p.voiceOn } : {}),
-        ...(p.voiceRate ? { voiceRate: p.voiceRate } : {}),
+        ...(patch.lang ? { language: LANG_NAME[patch.lang] } : {}),
+        ...(patch.textSize ? { textSize: patch.textSize } : {}),
+        ...(patch.voiceOn !== undefined ? { voiceOn: patch.voiceOn } : {}),
+        ...(patch.voiceRate ? { voiceRate: patch.voiceRate } : {}),
       });
     } catch (e) {
       set(before);
-      setError(errorMessage(e, 'Could not save. Please try again.'));
+      setError(errorMessage(e, p.saveFailed));
     }
   };
 
   return (
     <Section>
-      <Row title="Language" hint={`The words on ${forName ? `${forName}'s` : 'your'} home screen and menu, and the voice.`}>
-        <Choice<Lang> label="Language" value={settings.lang} onChange={(lang) => void update({ lang })} options={(Object.keys(LANG_LABEL) as Lang[]).map((l) => [l, LANG_LABEL[l]])} />
+      <Row title={p.language} hint={forName ? `The words on ${forName}'s screens, and the voice.` : p.languageHint}>
+        <Choice<Lang> label={p.language} value={settings.lang} onChange={(lang) => void update({ lang })} options={(Object.keys(LANG_LABEL) as Lang[]).map((l) => [l, LANG_LABEL[l]])} />
       </Row>
-      <Row title="Text size" hint="Make everything bigger and easier to read.">
+      <Row title={p.textSize} hint={p.textSizeHint}>
         <Choice
-          label="Text size"
+          label={p.textSize}
           value={settings.textSize}
           onChange={(textSize) => void update({ textSize })}
           options={[
-            ['large', 'Large'],
-            ['xl', <span key="xl" className="text-[1.15em]">Extra large</span>],
+            ['large', p.large],
+            ['xl', <span key="xl" className="text-[1.15em]">{p.xl}</span>],
           ]}
         />
       </Row>
-      <Row title="Voice" hint={canSpeak() ? 'OHARA reads reminders, games and family greetings aloud.' : 'This browser cannot speak aloud.'}>
+      <Row title={p.voice} hint={canSpeak() ? p.voiceHint : p.cannotSpeak}>
         <Choice
-          label="Voice on or off"
+          label={p.voice}
           value={settings.voiceOn ? 'on' : 'off'}
           onChange={(v) => void update({ voiceOn: v === 'on' })}
           options={[
-            ['on', 'On'],
-            ['off', 'Off'],
+            ['on', p.on],
+            ['off', p.off],
           ]}
         />
         <Choice
-          label="Voice speed"
+          label={p.voice}
           value={settings.voiceRate}
           onChange={(voiceRate) => void update({ voiceRate })}
           options={[
-            ['slow', 'Slow'],
-            ['normal', 'Normal'],
+            ['slow', p.slow],
+            ['normal', p.normal],
           ]}
         />
         <div>
-          <button type="button" className="btn-ghost !px-0" onClick={() => speak('Hello. This is how I will sound.', { force: true })}>
-            <Icon.Speaker className="h-6 w-6" /> Try the voice
+          <button type="button" className="btn-ghost !px-0" onClick={() => sayPt((s) => s.trySpeech, { force: true })}>
+            <Icon.Speaker className="h-6 w-6" /> {p.tryVoice}
           </button>
         </div>
+        {!isDevice && settings.lang !== 'en' && route !== 'native' && (
+          <p className="text-sm text-ohara-muted">
+            {route === 'bhashini'
+              ? `This device has no ${LANG_NAME[settings.lang]} voice, so OHARA uses Bhashini (Indian-language speech) from the server.`
+              : route === 'bengali'
+                ? 'This device has no Assamese voice and Bhashini is not set up, so a Bengali voice reads the Assamese text (same script, close sound). Add Bhashini keys on the server for a true Assamese voice.'
+                : `This device has no ${LANG_NAME[settings.lang]} voice and Bhashini is not set up, so spoken lines fall back to English. Add Bhashini keys on the server (BHASHINI_USER_ID, BHASHINI_API_KEY) for ${LANG_NAME[settings.lang]} speech.`}
+          </p>
+        )}
       </Row>
       {isDevice && (
-        <Row title="Reminders on this phone" hint="Let OHARA ring reminders even when the app is closed.">
+        <Row title={p.notifications} hint={p.notificationsHint}>
           <div>
             <button
               type="button"
@@ -115,10 +129,10 @@ export const SettingsPanel = ({ forName }: { forName?: string }) => {
               onClick={async () => {
                 const r = await enablePush().catch(() => 'unsupported' as const);
                 setPush(pushPermission());
-                if (r === 'not-configured') setError('Notifications are not set up on the server yet.');
+                if (r === 'not-configured') setError(p.notifNotConfigured);
               }}
             >
-              <Icon.Bell className="h-6 w-6" /> {push === 'granted' ? 'Notifications are on' : push === 'unsupported' ? 'This phone cannot show notifications' : 'Turn on notifications'}
+              <Icon.Bell className="h-6 w-6" /> {push === 'granted' ? p.notifOn : push === 'unsupported' ? p.notifUnsupported : p.notifTurnOn}
             </button>
           </div>
         </Row>

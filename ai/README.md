@@ -162,6 +162,26 @@ Liveness probe for orchestrators and Docker health checks.
 
 ---
 
+### 5. `POST /analysis` (care analysis)
+Called by the backend for `GET /api/patients/:id/analysis?range=7|14|30`, the caregiver **Care insights** screen and the PDF report.
+The backend converts every time to the patient's local date (`YYYY-MM-DD`) and minute of day, so this service needs no timezone data.
+
+**Input:** `patientId`, `name`, `today`, `nowMinute`, `dates` (the range), `sessions` (the range plus up to 60 earlier days, used as the personal baseline),
+`reminders` (the range), `minutesSinceLastActivity`, `activityBaselineMinutes`, `wakeStartMinute`, `wakeEndMinute`.
+
+**What it works out:**
+| Part | How |
+|---|---|
+| Each game vs its **own** usual | Median accuracy and seconds per answer this period vs earlier sessions of the same game (needs 3+ earlier games). *Needs focus* = accuracy down 8+ points and 1.5 SD, or 25%+ slower and 1.5 SD, or under 60% right, or 2+ hints per game. *Strength* = 85%+ right and not slower, improving 5+ points, or levelled up. |
+| Game → ability | Memory Match → short-term memory · Who is this? → face/name recognition · My Day → routine and sequencing · Sounds of Home → listening attention · reminders → daily routine |
+| Day by day | Minutes per game, reminders done/missed, first and last activity |
+| Engagement | Minutes/day vs the personal usual, days played, days in a row without games, morning/afternoon/evening play and accuracy, best time of day, share of time per game |
+| Reminders | By kind (medicine, water, meal, walk), typical delay after the ring, most-missed reminder, missed by time of day |
+| Inactivity | active (< 3 h) · quiet (3–6 h, or outside waking hours) · inactive (6 h+ of waking time) |
+| Output | `strengths`, `weakPoints`, prioritised `recommendations` (with an everyday tip), and a `plan` for tomorrow: warm up on a strength, practise the weakest abilities at an easier level, end on a win |
+
+Reference paces per game (`app/analysis/profiles.py`) are calm-pace design targets, not clinical norms, and are only shown as a secondary hint.
+
 ## Setup & Testing
 
 ### Run Tests:

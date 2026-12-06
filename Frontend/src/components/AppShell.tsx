@@ -1,6 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState, type ReactNode } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
+import { PATIENT, usePt } from '../i18n/patient';
 import { api } from '../lib/api';
 import type { Hue } from '../lib/models';
 import { stopSpeaking } from '../lib/voice';
@@ -63,6 +64,8 @@ export const AppShell = ({
   const qc = useQueryClient();
   const clearAuth = useAuthStore((s) => s.clearAuth);
   const [resetDone, setResetDone] = useState(false);
+  const [confirmOut, setConfirmOut] = useState(false);
+  const elderWords = usePt();
 
   const signOut = () => {
     stopSpeaking();
@@ -82,6 +85,9 @@ export const AppShell = ({
   };
 
   const elder = size === 'elder';
+  const w = elder ? elderWords : PATIENT.en;
+  // On the elder's phone one stray tap must not unpair it: ask first, in their language.
+  const askSignOut = () => (elder ? setConfirmOut(true) : signOut());
 
   return (
     <div
@@ -130,16 +136,16 @@ export const AppShell = ({
             </div>
             <button
               type="button"
-              onClick={signOut}
+              onClick={askSignOut}
               className="grid h-10 w-10 shrink-0 place-items-center rounded-pill text-white/70 transition-colors hover:bg-white/10 hover:text-white"
-              aria-label="Sign out"
-              title="Sign out"
+              aria-label={w.signOut}
+              title={w.signOut}
             >
               <Icon.Logout className="h-5 w-5" />
             </button>
           </div>
           <button type="button" onClick={onReset} className="flex items-center justify-center gap-2 rounded-pill py-1.5 text-[12px] font-semibold text-white/45 hover:text-white/80">
-            <Icon.Refresh className="h-3.5 w-3.5" /> {resetDone ? 'Refreshed' : 'Refresh data'}
+            <Icon.Refresh className="h-3.5 w-3.5" /> {resetDone ? '✓' : elder ? w.refresh : 'Refresh data'}
           </button>
         </div>
       </aside>
@@ -149,11 +155,11 @@ export const AppShell = ({
         <div className="flex items-center justify-between">
           <BrandMark onDark small />
           <div className="flex items-center gap-1">
-            <button type="button" onClick={onReset} className="grid h-10 w-10 place-items-center rounded-pill text-white/60 hover:bg-white/10" aria-label="Refresh data" title="Refresh data">
+            <button type="button" onClick={onReset} className="grid h-10 w-10 place-items-center rounded-pill text-white/60 hover:bg-white/10" aria-label={elder ? w.refresh : 'Refresh data'} title={elder ? w.refresh : 'Refresh data'}>
               <Icon.Refresh className="h-5 w-5" />
             </button>
-            <button type="button" onClick={signOut} className="inline-flex items-center gap-2 rounded-pill px-3 py-2 text-sm font-semibold text-white/80 hover:bg-white/10">
-              <Icon.Logout className="h-5 w-5" /> Sign out
+            <button type="button" onClick={askSignOut} className="inline-flex items-center gap-2 rounded-pill px-3 py-2 text-sm font-semibold text-white/80 hover:bg-white/10">
+              <Icon.Logout className="h-5 w-5" /> {w.signOut}
             </button>
           </div>
         </div>
@@ -181,6 +187,23 @@ export const AppShell = ({
         <OfflineBanner />
         {children}
       </main>
+      {confirmOut && (
+        <div role="alertdialog" aria-modal="true" aria-labelledby="out-q" className="fixed inset-0 z-50 grid place-items-center bg-ohara-night/80 p-4" data-size="elder">
+          <div className="flex w-full max-w-lg flex-col gap-5 rounded-2xl bg-ohara-bg p-6 text-ohara-ink shadow-lift">
+            <p id="out-q" className="text-xl font-semibold">
+              {w.unpairAsk}
+            </p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <button type="button" className="btn-primary !min-h-[72px] text-xl" onClick={() => setConfirmOut(false)} autoFocus>
+                {w.cancel}
+              </button>
+              <button type="button" className="btn-secondary !min-h-[72px] text-lg" onClick={signOut}>
+                <Icon.Logout className="h-6 w-6" /> {w.unpairYes}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

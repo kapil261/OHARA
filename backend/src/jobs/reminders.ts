@@ -24,27 +24,30 @@ async function acknowledged(occurrenceId: string) {
 }
 
 /**
- * One reminder tick (runs every minute). Escalation ladder, in minutes after the reminder is due:
+ * One reminder tick (runs every minute). It behaves like an alarm clock. In minutes after the reminder is due:
  *   0                 ring on the patient's phone (push)
- *   REPEAT_AFTER_MIN  ring once more if there is no answer
- *   MISSED_AFTER_MIN  mark MISSED; if "alert me if missed" is on, alert the care team (push)
+ *   every REPEAT_AFTER_MIN   ring again, and keep ringing until the patient taps Done (or RING_FOR_MIN passes)
+ *   MISSED_AFTER_MIN  mark MISSED; if "alert me if missed" is on, alert the care team (push). Ringing goes on.
  *   SMS_AFTER_MIN     SMS the care team, unless someone acknowledged the alert
  *   EMAIL_AFTER_MIN   email the care team, unless someone acknowledged the alert
+ * A snooze ("In 5 min") pauses the ringing but does not move the due time, so it cannot postpone the
+ * missed alert to the family.
  */
 export async function reminderTick(now = new Date()) {
   const ago = (min: number) => new Date(now.getTime() - min * MIN);
   const patients = await prisma.patient.findMany({ where: { deletedAt: null }, select: { id: true, timezone: true, displayName: true } });
   for (const p of patients) await ensureOccurrences(p, todayFor(p, now));
 
-  // Expired snoozes become due again (and ring again).
+  // Expired snoozes ring again. The due time stays the original one.
   await prisma.reminderOccurrence.updateMany({
     where: { status: 'SNOOZED', snoozedUntil: { lte: now } },
-    data: { status: 'PENDING', notifiedAt: null, repeatedAt: null, dueAt: now },
+    data: { status: 'PENDING', notifiedAt: null, repeatedAt: null },
   });
+  const stillRinging = { gt: ago(env.RING_FOR_MIN) };
 
   // 1. Due, not yet rung.
   const due = await prisma.reminderOccurrence.findMany({
-    where: { status: 'PENDING', notifiedAt: null, dueAt: { lte: now, gt: ago(env.MISSED_AFTER_MIN) }, patient: { deletedAt: null } },
+    where: { status: 'PENDING', notifiedAt: null, dueAt: { lte: now, ...stillRinging }, patient: { deletedAt: null } },
     include: withDevices,
   });
   for (const o of due) {
@@ -52,13 +55,12 @@ export async function reminderTick(now = new Date()) {
     await prisma.reminderOccurrence.update({ where: { id: o.id }, data: { notifiedAt: now } });
   }
 
-  // 2. Rung once with no answer: ring again.
+  // 2. No answer since the last ring: ring again, every REPEAT_AFTER_MIN, until Done.
   const repeat = await prisma.reminderOccurrence.findMany({
     where: {
-      status: 'PENDING',
-      repeatedAt: null,
-      notifiedAt: { lte: ago(env.REPEAT_AFTER_MIN) },
-      dueAt: { gt: ago(env.MISSED_AFTER_MIN) },
+      status: { in: ['PENDING', 'MISSED'] },
+      OR: [{ repeatedAt: null, notifiedAt: { lte: ago(env.REPEAT_AFTER_MIN) } }, { repeatedAt: { lte: ago(env.REPEAT_AFTER_MIN) } }],
+      dueAt: stillRinging,
       patient: { deletedAt: null },
     },
     include: withDevices,
@@ -75,8 +77,9 @@ export async function reminderTick(now = new Date()) {
   });
   let alerted = 0;
   for (const o of overdue) {
-    await prisma.reminderOccurrence.update({ where: { id: o.id }, data: { status: 'MISSED', caregiverNotifiedAt: now } });
-    if (o.reminder.alertIfMissed) {
+    await prisma.reminderOccurrence.update({ where: { id: o.id }, data: { status: 'MISSED', caregiverNotifiedAt: o.caregiverNotifiedAt ?? now } });
+    // Snoozed after being missed and missed again: the family already knows.
+    if (o.reminder.alertIfMissed && !o.caregiverNotifiedAt) {
       alerted++;
       await raiseAlert(
         {

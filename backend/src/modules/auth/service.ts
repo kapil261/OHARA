@@ -41,10 +41,11 @@ export async function requestOtp(contact: Contact) {
   await prisma.otpCode.create({
     data: { identifier, codeHash: sha256(`${identifier}:${code}`), expiresAt: new Date(Date.now() + env.OTP_TTL_MIN * 60_000) },
   });
+  let delivered: boolean;
   if (channel === 'phone') {
-    await sendOtpSms(identifier, code, env.OTP_TTL_MIN);
+    delivered = await sendOtpSms(identifier, code, env.OTP_TTL_MIN);
   } else {
-    await sendMail({
+    delivered = await sendMail({
       to: identifier,
       subject: `Your OHARA sign-in code: ${code}`,
       text: `Your OHARA sign-in code is ${code}. It expires in ${env.OTP_TTL_MIN} minutes. If you did not ask for this, ignore this email.`,
@@ -53,6 +54,16 @@ export async function requestOtp(contact: Contact) {
         `It expires in ${env.OTP_TTL_MIN} minutes. If you did not ask for this, you can ignore this email.`,
       ]),
     });
+  }
+  // A provider is set up but the send failed: say so, instead of leaving the person waiting for a code that never comes.
+  // (Without any provider, in development, the code is printed to the console and that is expected.)
+  const providerSet = channel === 'phone' ? features.sms : features.smtp;
+  if (providerSet && !delivered) {
+    await prisma.otpCode.updateMany({ where: { identifier, consumed: false }, data: { consumed: true } });
+    throw unavailable(
+      channel === 'phone' ? 'SMS_SEND_FAILED' : 'EMAIL_SEND_FAILED',
+      channel === 'phone' ? 'We could not send the SMS right now. Please try again, or sign in with email.' : 'We could not send the email right now. Please try again in a minute, or sign in with your mobile number.',
+    );
   }
   return { sent: true, channel, expiresInSec: env.OTP_TTL_MIN * 60 };
 }

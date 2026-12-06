@@ -8,11 +8,37 @@ function getTransport(): Transporter | null {
   transporter ??= nodemailer.createTransport({
     host: env.SMTP_HOST,
     port: env.SMTP_PORT,
-    secure: env.SMTP_SECURE,
+    // Port 465 always means implicit TLS; 587/25 upgrade with STARTTLS.
+    secure: env.SMTP_SECURE || env.SMTP_PORT === 465,
     auth: env.SMTP_USER ? { user: env.SMTP_USER, pass: env.SMTP_PASS } : undefined,
+    // A sign-in request must not hang for minutes when the mail server is unreachable.
+    connectionTimeout: 10_000,
+    greetingTimeout: 10_000,
+    socketTimeout: 20_000,
   });
   return transporter;
 }
+
+/**
+ * Log in to the SMTP server without sending anything. Run at startup so a wrong host, port or
+ * password shows up in the log immediately instead of at the first sign-in.
+ */
+export async function verifySmtp(): Promise<{ ok: boolean; error?: string }> {
+  const t = getTransport();
+  if (!t) return { ok: false, error: 'SMTP_HOST is not set' };
+  try {
+    await t.verify();
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: (err as Error).message };
+  }
+}
+
+/** Addresses on domains reserved for examples and tests (RFC 2606 / 6761): they can never receive mail. */
+export const isReservedAddress = (address: string) => {
+  const domain = address.split('@')[1]?.toLowerCase() ?? '';
+  return /(^|\.)example\.(com|net|org)$/.test(domain) || /\.(test|example|invalid|localhost)$/.test(domain) || domain === 'localhost';
+};
 
 export interface Mail {
   to: string | string[];
@@ -28,15 +54,24 @@ export interface Mail {
  * Returns true when it was handed to SMTP.
  */
 export async function sendMail(mail: Mail): Promise<boolean> {
-  const to = Array.isArray(mail.to) ? mail.to.join(', ') : mail.to;
-  if (!to) return false;
+  const all = (Array.isArray(mail.to) ? mail.to : mail.to.split(',')).map((x) => x.trim()).filter(Boolean);
+  if (!all.length) return false;
+  const show = (to: string[]) => {
+    if (!isProd && !isTest && to.length) console.log(`\n[mail:console] To: ${to.join(', ')}\nSubject: ${mail.subject}\n${mail.text}\n`);
+  };
+  // Demo accounts (rina@example.com…) are on reserved domains that can never receive mail: sending would
+  // only bounce back into the sender's inbox. Outside production they are printed to the console instead.
+  const demo = all.filter(isReservedAddress);
+  const real = all.filter((a) => !isReservedAddress(a));
+  show(demo);
   const t = getTransport();
   if (!t) {
-    if (!isProd && !isTest) console.log(`\n[mail:console] To: ${to}\nSubject: ${mail.subject}\n${mail.text}\n`);
+    show(real);
     return false;
   }
+  if (!real.length) return !isProd;
   try {
-    await t.sendMail({ from: env.MAIL_FROM, to, subject: mail.subject, text: mail.text, html: mail.html });
+    await t.sendMail({ from: env.MAIL_FROM, to: real.join(', '), subject: mail.subject, text: mail.text, html: mail.html });
     return true;
   } catch (err) {
     logger.error({ err: (err as Error).message }, 'mail send failed');
