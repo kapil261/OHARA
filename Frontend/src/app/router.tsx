@@ -22,9 +22,10 @@ export const ROUTER_FUTURE = { v7_startTransition: true, v7_relativeSplatPath: t
 export const App = () => (
   <Routes>
     <Route path="/login" element={<LoginPage />} />
-    <Route path="/onboarding" element={<OnboardingPage />} />
-
     <Route element={<AppGate />}>
+      {/* Inside the gate: the page reads the signed-in user from the gate's outlet context */}
+      <Route path="/onboarding" element={<OnboardingPage />} />
+
       {/* Patient mode: elder-sized, voice-first, high contrast */}
       <Route element={<PatientLayout />}>
         <Route path="/patient" element={<PatientHome />} />

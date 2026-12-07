@@ -22,19 +22,18 @@ export interface Mail {
 }
 
 /**
- * Send an email. Without SMTP configured (local dev only; production refuses to start)
- * the message is printed to the console instead, so OTP codes and alerts are still visible.
+ * Send an email. Outside production it is also printed to the console, so OTP codes and alerts are visible
+ * without a real inbox (production refuses to start without SMTP).
  * Message contents are never logged in production.
  * Returns true when it was handed to SMTP.
  */
 export async function sendMail(mail: Mail): Promise<boolean> {
   const to = Array.isArray(mail.to) ? mail.to.join(', ') : mail.to;
   if (!to) return false;
+  // Dev always prints, so seeded @example.com accounts can sign in even with real SMTP set.
+  if (!isProd && !isTest) console.log(`\n[mail:console] To: ${to}\nSubject: ${mail.subject}\n${mail.text}\n`);
   const t = getTransport();
-  if (!t) {
-    if (!isProd && !isTest) console.log(`\n[mail:console] To: ${to}\nSubject: ${mail.subject}\n${mail.text}\n`);
-    return false;
-  }
+  if (!t) return false;
   try {
     await t.sendMail({ from: env.MAIL_FROM, to, subject: mail.subject, text: mail.text, html: mail.html });
     return true;
