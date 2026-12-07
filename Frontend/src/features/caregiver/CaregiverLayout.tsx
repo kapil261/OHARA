@@ -32,6 +32,7 @@ export const CaregiverLayout = () => {
         { to: '/caregiver/schedule', label: 'Schedule', icon: <Icon.Clock /> },
         { to: '/caregiver/family', label: 'Family album', icon: <Icon.Family /> },
         { to: '/caregiver/alerts', label: 'Alerts', icon: <Icon.Bell />, badge: open },
+        { to: '/caregiver/insights', label: 'Care insights', icon: <Icon.Chart /> },
         { to: '/caregiver/report', label: 'Weekly report', icon: <Icon.Printer /> },
         { to: '/caregiver/team', label: 'Care team', icon: <Icon.Users /> },
         { to: '/caregiver/settings', label: `${who}'s settings`, icon: <Icon.Gear /> },

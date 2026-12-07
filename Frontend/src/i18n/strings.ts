@@ -5,6 +5,17 @@ import { useUiStore, type Lang } from '../store/uiStore';
  * First draft — to be checked by native speakers (and Bodo / Manipuri added) before release.
  */
 const en = {
+  reminder: 'Reminder',
+  remindingYou: (name: string) => `${name} is reminding you`,
+  done: 'Done',
+  inFiveMin: 'In 5 min',
+  ringsAgain: 'It will ring again in 5 minutes until it is done.',
+  doItNow: 'Please do it now, then tap Done.',
+  dueAgo: (min: number) => (min < 1 ? 'Now' : `${min} min ago`),
+  stillWaiting: (title: string) => `Still waiting: ${title}. Please do it now, then tap Done.`,
+  sayAgain: 'Say it again',
+  reminderSpeech: (who: string | null, title: string, detail: string) =>
+    `${who ? `It's ${who}. ` : ''}It is time for ${title.toLowerCase()}.${detail ? ` ${detail}.` : ''}`,
   home: 'Home',
   play: 'Play',
   family: 'My Family',
@@ -31,6 +42,16 @@ const en = {
 type Strings = typeof en;
 
 const as: Strings = {
+  reminder: 'সোঁৱৰণী',
+  remindingYou: (name) => `${name}এ আপোনাক সোঁৱৰাইছে`,
+  done: 'হ’ল',
+  inFiveMin: '৫ মিনিটত',
+  ringsAgain: 'কাম নহয়মানে ৫ মিনিটৰ পিছত আকৌ বাজিব।',
+  doItNow: 'অনুগ্ৰহ কৰি এতিয়াই কৰক, তাৰ পিছত "হ’ল" টিপক।',
+  dueAgo: (min) => (min < 1 ? 'এতিয়া' : `${min} মিনিট আগতে`),
+  stillWaiting: (title) => `${title} এতিয়াও বাকী আছে। অনুগ্ৰহ কৰি এতিয়াই কৰক, তাৰ পিছত "হ’ল" টিপক।`,
+  sayAgain: 'আকৌ কওক',
+  reminderSpeech: (who, title, detail) => `${who ? `মই ${who}। ` : ''}এতিয়া ${title}ৰ সময় হ’ল।${detail ? ` ${detail}।` : ''}`,
   home: 'ঘৰ',
   play: 'খেল',
   family: 'মোৰ পৰিয়াল',
@@ -55,6 +76,16 @@ const as: Strings = {
 };
 
 const hi: Strings = {
+  reminder: 'रिमाइंडर',
+  remindingYou: (name) => `${name} आपको याद दिला रहे हैं`,
+  done: 'हो गया',
+  inFiveMin: '5 मिनट में',
+  ringsAgain: 'काम होने तक यह हर 5 मिनट में फिर बजेगा।',
+  doItNow: 'कृपया अभी कर लीजिए, फिर "हो गया" दबाइए।',
+  dueAgo: (min) => (min < 1 ? 'अभी' : `${min} मिनट पहले`),
+  stillWaiting: (title) => `${title} अभी बाकी है। कृपया अभी कर लीजिए, फिर "हो गया" दबाइए।`,
+  sayAgain: 'फिर से सुनाएँ',
+  reminderSpeech: (who, title, detail) => `${who ? `मैं ${who}। ` : ''}${title} का समय हो गया है।${detail ? ` ${detail}।` : ''}`,
   home: 'होम',
   play: 'खेलें',
   family: 'मेरा परिवार',

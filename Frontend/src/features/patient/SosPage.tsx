@@ -1,8 +1,10 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Avatar, HoldToConfirm, Icon } from '../../components/ui';
 import { useConsentStatus, useTeam } from '../../lib/live';
 import { sendSos } from '../../lib/data';
+import { sayPt, usePt } from '../../i18n/patient';
+import { stopSpeaking } from '../../lib/voice';
 import { useUiStore } from '../../store/uiStore';
 
 /** SOS: hold-to-confirm sends POST /patients/:id/sos; the server alerts the care team. Calm, no countdown. */
@@ -11,6 +13,15 @@ export const SosPage = () => {
   const setSent = useUiStore((s) => s.setSosSent);
   const [failed, setFailed] = useState(false);
   const consent = useConsentStatus();
+  const p = usePt();
+  // Say what to do (the elder may not read), and confirm out loud once help was called.
+  useEffect(() => {
+    const t = window.setTimeout(() => sayPt((s) => (sent ? s.sosSentSpeech : s.sosSpeech)), 300);
+    return () => {
+      window.clearTimeout(t);
+      stopSpeaking();
+    };
+  }, [sent]);
 
   /** Where the phone is, only if the guardian agreed to share location; gives up after 5 s so help is never delayed. */
   const locate = () =>
@@ -35,20 +46,20 @@ export const SosPage = () => {
     <div className={`flex min-h-full flex-col items-center justify-center gap-10 px-4 py-10 transition-colors duration-500 ${sent ? 'bg-ohara-tea-soft' : 'bg-ohara-cri-soft'}`}>
       <div className="flex max-w-xl animate-rise flex-col items-center gap-3 text-center">
         <h1 className={`text-4xl font-extrabold tracking-tight ${sent ? 'text-ohara-tea-ink' : 'text-ohara-cri-ink'}`}>
-          {sent ? 'Help is on the way' : 'Need help?'}
+          {sent ? p.helpComing : p.needHelp}
         </h1>
         <p className="text-lg text-ohara-ink">
-          {sent ? 'We told your family. Stay where you are — someone will call you soon.' : 'Press and hold the red button. Your family will be told right away.'}
+          {sent ? p.toldLead : p.holdLead}
         </p>
       </div>
 
       <HoldToConfirm onConfirm={() => void onConfirm()} done={sent}>
-        Hold to call for help
+        {p.holdButton}
       </HoldToConfirm>
-      {failed && <p role="alert" className="text-lg font-semibold text-ohara-cri-ink">Could not send. Please call your family directly.</p>}
+      {failed && <p role="alert" className="text-lg font-semibold text-ohara-cri-ink">{p.sendFailed}</p>}
 
       <div className="flex w-full max-w-2xl animate-rise flex-col gap-4" style={{ animationDelay: '120ms' }}>
-        <p className="text-center text-base font-semibold text-ohara-muted">{sent ? 'We told' : 'We will tell'}</p>
+        <p className="text-center text-base font-semibold text-ohara-muted">{sent ? p.weTold : p.weWillTell}</p>
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {contacts.map((c) => (
             <li key={c.id} className="flex items-center gap-4 rounded-xl bg-ohara-surface/80 p-4">
@@ -63,10 +74,10 @@ export const SosPage = () => {
         </ul>
         <div className="flex flex-wrap items-center justify-center gap-3">
           <span className="inline-flex items-center gap-2 rounded-pill bg-ohara-surface/70 px-4 py-2 text-sm font-medium text-ohara-muted">
-            <Icon.Wifi className="h-5 w-5" /> Needs internet — if it fails, call your family
+            <Icon.Wifi className="h-5 w-5" /> {p.needsInternet}
           </span>
           <Link to="/patient" className="btn-secondary no-underline">
-            <Icon.Back /> Back home
+            <Icon.Back /> {p.backHome}
           </Link>
         </div>
       </div>

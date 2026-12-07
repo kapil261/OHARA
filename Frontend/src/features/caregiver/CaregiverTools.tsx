@@ -26,6 +26,8 @@ import {
   updateMember,
   updateMyName,
   uploadPhoto,
+  uploadVoice,
+  useAnalysis,
   useFeatures,
   usePatientInfo,
   useProgress,
@@ -48,7 +50,8 @@ export const usePatientName = () => usePatientInfo().displayName || 'your family
 /* Schedule editor                                                     */
 /* ------------------------------------------------------------------ */
 
-type Draft = { id?: string; time: string; kind: ScheduleKind; title: string; detail: string; voice: string };
+/** clipUrl: the recording already saved. clip: a new recording (not uploaded yet). removeClip: drop the saved one. */
+type Draft = { id?: string; time: string; kind: ScheduleKind; title: string; detail: string; voice: string; clipUrl?: string; clip?: Blob; removeClip?: boolean };
 const emptyDraft = (voice: string): Draft => ({ time: '09:00', kind: 'medicine', title: '', detail: '', voice });
 
 const ReminderForm = ({ draft, onCancel, onSave }: { draft: Draft; onCancel: () => void; onSave: (d: Draft) => Promise<void> }) => {
@@ -108,6 +111,7 @@ const ReminderForm = ({ draft, onCancel, onSave }: { draft: Draft; onCancel: () 
         A short note
         <input className={field} placeholder="e.g. One white tablet after dinner" value={d.detail} onChange={(e) => setD({ ...d, detail: e.target.value })} maxLength={80} />
       </label>
+      <VoiceMessage draft={d} onChange={(patch) => setD({ ...d, ...patch })} />
       {error && <p className="text-sm text-ohara-cri-ink">{error}</p>}
       <div className="flex flex-wrap gap-3">
         <button type="submit" className="btn-primary" disabled={saving}>
@@ -121,6 +125,105 @@ const ReminderForm = ({ draft, onCancel, onSave }: { draft: Draft; onCancel: () 
   );
 };
 
+const MAX_RECORDING_S = 30;
+
+/**
+ * A family member records the reminder in their own voice. It plays on the elder's phone when the reminder
+ * rings, before (instead of) the spoken text. Recordings are stored in Cloudinary, so this needs it set up.
+ */
+const VoiceMessage = ({ draft, onChange }: { draft: Draft; onChange: (patch: Partial<Draft>) => void }) => {
+  const features = useFeatures();
+  const [recording, setRecording] = useState(false);
+  const [seconds, setSeconds] = useState(0);
+  const [error, setError] = useState<string | null>(null);
+  const recRef = useRef<MediaRecorder | null>(null);
+  const timerRef = useRef(0);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!draft.clip) return setPreviewUrl(null);
+    const url = URL.createObjectURL(draft.clip);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [draft.clip]);
+
+  // Stop the microphone if the form closes mid-recording.
+  useEffect(() => () => {
+    window.clearInterval(timerRef.current);
+    if (recRef.current?.state === 'recording') recRef.current.stop();
+  }, []);
+
+  const start = async () => {
+    setError(null);
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const rec = new MediaRecorder(stream);
+      const parts: BlobPart[] = [];
+      rec.ondataavailable = (e) => e.data.size && parts.push(e.data);
+      rec.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        window.clearInterval(timerRef.current);
+        setRecording(false);
+        const blob = new Blob(parts, { type: rec.mimeType || 'audio/webm' });
+        if (blob.size > 0) onChange({ clip: blob, removeClip: false });
+      };
+      recRef.current = rec;
+      rec.start();
+      setSeconds(0);
+      setRecording(true);
+      timerRef.current = window.setInterval(() => {
+        setSeconds((n) => {
+          if (n + 1 >= MAX_RECORDING_S && rec.state === 'recording') rec.stop();
+          return n + 1;
+        });
+      }, 1000);
+    } catch {
+      setError('The microphone could not be used. Allow microphone access for this site and try again.');
+    }
+  };
+  const stop = () => recRef.current?.state === 'recording' && recRef.current.stop();
+
+  const canRecord = typeof window !== 'undefined' && 'MediaRecorder' in window && !!navigator.mediaDevices?.getUserMedia;
+  const savedUrl = draft.removeClip ? undefined : draft.clipUrl;
+  const playUrl = previewUrl ?? savedUrl;
+
+  return (
+    <div className="flex flex-col gap-2 rounded-lg border border-ohara-line p-4">
+      <p className="text-sm font-semibold">Recorded message (optional)</p>
+      <p className="text-sm text-ohara-muted">
+        Record the reminder in your own voice. It plays when the reminder rings; without a recording OHARA reads the reminder aloud.
+      </p>
+      {features && !features.cloudinary ? (
+        <p className="text-sm text-ohara-muted">Recording needs media storage (Cloudinary) set up on the server.</p>
+      ) : !canRecord ? (
+        <p className="text-sm text-ohara-muted">This browser cannot record audio.</p>
+      ) : (
+        <div className="flex flex-wrap items-center gap-3">
+          {recording ? (
+            <button type="button" className="btn-primary" onClick={stop}>
+              <Icon.Check className="h-5 w-5" /> Stop ({MAX_RECORDING_S - seconds}s left)
+            </button>
+          ) : (
+            <button type="button" className="btn-secondary" onClick={start}>
+              <Icon.Speaker className="h-5 w-5" /> {playUrl ? 'Record again' : 'Record'}
+            </button>
+          )}
+          {playUrl && !recording && (
+            <>
+              <audio controls src={playUrl} className="h-10 max-w-full" aria-label="Recorded message" />
+              <button type="button" className="btn-ghost" onClick={() => onChange({ clip: undefined, removeClip: true })}>
+                Remove
+              </button>
+            </>
+          )}
+          {draft.clip && !recording && <span className="text-sm text-ohara-muted">New recording, saved with the reminder.</span>}
+        </div>
+      )}
+      {error && <p className="text-sm text-ohara-cri-ink">{error}</p>}
+    </div>
+  );
+};
+
 export const CaregiverSchedule = () => {
   const { schedule, loading } = useSchedule();
   const { family } = useFamily();
@@ -131,7 +234,8 @@ export const CaregiverSchedule = () => {
   const [confirm, setConfirm] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const edit = (s: ScheduleItem) => setDraft({ id: s.id, time: s.time, kind: s.kind, title: s.title, detail: s.detail, voice: s.voice });
+  const edit = (s: ScheduleItem & { voiceClipUrl?: string }) =>
+    setDraft({ id: s.id, time: s.time, kind: s.kind, title: s.title, detail: s.detail, voice: s.voice, clipUrl: s.voiceClipUrl });
   const close = () => {
     setDraft(null);
     if (params.get('new')) setParams({}, { replace: true });
@@ -175,8 +279,9 @@ export const CaregiverSchedule = () => {
         <ReminderForm
           draft={draft}
           onCancel={close}
-          onSave={async (d) => {
-            await upsertReminder(d);
+          onSave={async ({ clip, clipUrl: _saved, removeClip, ...d }) => {
+            const voiceMediaId = clip ? await uploadVoice(clip, { personName: d.voice || undefined, purpose: 'reminder', label: d.title }) : removeClip ? null : undefined;
+            await upsertReminder({ ...d, voiceMediaId });
             close();
           }}
         />
@@ -567,6 +672,8 @@ export const CaregiverReport = () => {
               </section>
             )}
 
+            <ReportAnalysis />
+
             {progress.adherenceByDay.length > 0 && (
               <section>
                 <h2 className="mb-2 text-lg font-bold">Reminders by day</h2>
@@ -610,6 +717,86 @@ export const CaregiverReport = () => {
         <footer className="border-t border-ohara-line pt-4 text-xs text-ohara-muted">{progress.disclaimer}</footer>
       </article>
     </Page>
+  );
+};
+
+const GAME_STATUS_LABEL: Record<string, string> = {
+  strong: 'Strength',
+  steady: 'About usual',
+  needs_focus: 'Needs focus',
+  establishing: 'Learning the usual',
+  not_played: 'Not played',
+};
+
+/** The AI care analysis inside the printable weekly report: strengths, weak points, advice and each game. */
+const ReportAnalysis = () => {
+  const { analysis } = useAnalysis(7);
+  if (!analysis?.available) return null;
+  const a = analysis;
+  return (
+    <section className="flex flex-col gap-5 print:break-before-page">
+      <div>
+        <h2 className="text-lg font-bold">Care analysis</h2>
+        <p className="mt-1 text-ohara-muted">{a.overall.headline}</p>
+      </div>
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
+        <div>
+          <h3 className="mb-1.5 font-semibold">Strengths</h3>
+          <ul className="list-disc pl-5 text-sm">
+            {a.strengths.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        </div>
+        <div>
+          <h3 className="mb-1.5 font-semibold">Needs attention</h3>
+          <ul className="list-disc pl-5 text-sm">
+            {a.weakPoints.map((t) => (
+              <li key={t}>{t}</li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <div>
+        <h3 className="mb-1.5 font-semibold">What to do</h3>
+        <ol className="list-decimal pl-5 text-sm">
+          {a.recommendations.map((r, i) => (
+            <li key={i}>{r.text}</li>
+          ))}
+        </ol>
+      </div>
+      <table className="w-full text-left text-sm">
+        <thead className="text-xs uppercase tracking-wider text-ohara-muted">
+          <tr className="border-b border-ohara-line">
+            <th className="py-2 pr-3">Game · ability</th>
+            <th className="py-2 pr-3">Right first try</th>
+            <th className="py-2 pr-3">Per answer</th>
+            <th className="py-2">Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {a.games.map((g) => (
+            <tr key={g.gameId} className="border-b border-ohara-line">
+              <td className="py-2 pr-3">
+                <span className="font-semibold">{g.title}</span> <span className="text-ohara-muted">· {g.abilityLabel}</span>
+              </td>
+              <td className="py-2 pr-3">
+                {g.accuracy === null ? '—' : `${Math.round(g.accuracy * 100)}%`}
+                {g.usualAccuracy !== null && <span className="text-ohara-muted"> (usual {Math.round(g.usualAccuracy * 100)}%)</span>}
+              </td>
+              <td className="py-2 pr-3">
+                {g.secPerAnswer === null ? '—' : `${g.secPerAnswer}s`}
+                {g.usualSecPerAnswer !== null && <span className="text-ohara-muted"> (usual {g.usualSecPerAnswer}s)</span>}
+              </td>
+              <td className="py-2">{GAME_STATUS_LABEL[g.status] ?? g.status}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="text-sm print:hidden">
+        <Link to="/caregiver/insights">See the full care insights</Link> for day-by-day detail and a plan for tomorrow.
+      </p>
+    </section>
   );
 };
 

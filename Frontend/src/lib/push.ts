@@ -15,7 +15,14 @@ const toKey = (base64: string) => {
   return Uint8Array.from(raw, (c) => c.charCodeAt(0));
 };
 
-export const registerServiceWorker = () => (pushSupported() ? navigator.serviceWorker.register('/sw.js') : Promise.resolve(undefined));
+/** Register the service worker. Never throws: without it the in-app alarm still works, only closed-app pushes do not. */
+export const registerServiceWorker = (): Promise<ServiceWorkerRegistration | undefined> =>
+  pushSupported()
+    ? navigator.serviceWorker.register('/sw.js').catch((e: unknown) => {
+        console.warn('[ohara] service worker not registered', e);
+        return undefined;
+      })
+    : Promise.resolve(undefined);
 
 /**
  * Ask for permission (only when the user taps a button) and register this browser with the backend.

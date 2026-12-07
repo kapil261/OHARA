@@ -20,7 +20,8 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "tsx prisma/seed.ts",
     "vapid:keys": "web-push generate-vapid-keys",
-    "db:local": "tsx scripts/local-db.ts"
+    "db:local": "tsx scripts/local-db.ts",
+    "smtp:test": "tsx scripts/smtp-test.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts"

@@ -1,0 +1,571 @@
+{
+  "available": true,
+  "patientId": "cmxc2yh3v0005cj48qftsto6a",
+  "rangeDays": 7,
+  "from": "2026-11-30",
+  "to": "2026-12-06",
+  "overall": {
+    "score": 65,
+    "usualScore": 71,
+    "trend": "steady",
+    "headline": "Bina is steady overall, close to their own usual. Needs focus: Who is this?, My Day. Strengths: Memory Match. 28 of 42 reminders done."
+  },
+  "games": [
+    {
+      "gameId": "memory-match",
+      "title": "Memory Match",
+      "ability": "memory",
+      "abilityLabel": "Short-term memory",
+      "trains": "Short-term (working) memory",
+      "sessions": 4,
+      "minutes": 36,
+      "referenceSecPerAnswer": 6,
+      "findings": [
+        "Accurate and confident: 88% right on the first try (usual 87%), 3.7s per answer."
+      ],
+      "status": "strong",
+      "focusReasons": [],
+      "score": 79,
+      "usualScore": 78,
+      "accuracy": 0.88,
+      "usualAccuracy": 0.87,
+      "secPerAnswer": 3.7,
+      "usualSecPerAnswer": 3.6,
+      "slowerByPct": 3,
+      "hintsPerSession": 0.5,
+      "level": 3,
+      "levelChange": 0,
+      "consistency": 0.93,
+      "accuracyZ": -0.1,
+      "speedZ": 0.25
+    },
+    {
+      "gameId": "who-is-this",
+      "title": "Who is this?",
+      "ability": "recognition",
+      "abilityLabel": "Face and name recognition",
+      "trains": "Recognising family faces and names",
+      "sessions": 6,
+      "minutes": 59,
+      "referenceSecPerAnswer": 5,
+      "findings": [
+        "Gets 64% right on the first try, down from a usual 84%.",
+        "Needs about 3.0 hints per game.",
+        "Level eased down to 2 so it stays enjoyable."
+      ],
+      "status": "needs_focus",
+      "focusReasons": [
+        "accuracy",
+        "hints"
+      ],
+      "score": 52,
+      "usualScore": 72,
+      "accuracy": 0.64,
+      "usualAccuracy": 0.84,
+      "secPerAnswer": 4,
+      "usualSecPerAnswer": 4.2,
+      "slowerByPct": -3,
+      "hintsPerSession": 3,
+      "level": 2,
+      "levelChange": -1,
+      "consistency": 0.87,
+      "accuracyZ": 4.2,
+      "speedZ": -0.28
+    },
+    {
+      "gameId": "my-day",
+      "title": "My Day",
+      "ability": "routine",
+      "abilityLabel": "Routine and sequencing",
+      "trains": "Routine and sequencing",
+      "sessions": 3,
+      "minutes": 24,
+      "referenceSecPerAnswer": 8,
+      "findings": [
+        "Takes 8.5s per answer, 58% slower than the usual 5.4s."
+      ],
+      "status": "needs_focus",
+      "focusReasons": [
+        "speed"
+      ],
+      "score": 65,
+      "usualScore": 67,
+      "accuracy": 0.77,
+      "usualAccuracy": 0.79,
+      "secPerAnswer": 8.5,
+      "usualSecPerAnswer": 5.4,
+      "slowerByPct": 58,
+      "hintsPerSession": 0.7,
+      "level": 2,
+      "levelChange": 0,
+      "consistency": 0.87,
+      "accuracyZ": 0.4,
+      "speedZ": 6.27
+    },
+    {
+      "gameId": "sounds-of-home",
+      "title": "Sounds of Home",
+      "ability": "attention",
+      "abilityLabel": "Listening attention",
+      "trains": "Listening attention and reminiscence",
+      "sessions": 0,
+      "minutes": 0,
+      "referenceSecPerAnswer": 7,
+      "findings": [
+        "Not played in the last 7 days."
+      ],
+      "status": "not_played",
+      "score": null,
+      "usualScore": 68,
+      "accuracy": null,
+      "usualAccuracy": null,
+      "secPerAnswer": null,
+      "usualSecPerAnswer": null,
+      "slowerByPct": null,
+      "hintsPerSession": null,
+      "level": 2,
+      "levelChange": 0
+    }
+  ],
+  "abilities": [
+    {
+      "ability": "memory",
+      "label": "Short-term memory",
+      "what": "Holding something in mind for a few seconds (where a card was, what was just said).",
+      "everyday": "Remembering where the glasses were put down, or what someone said a minute ago.",
+      "games": [
+        "memory-match"
+      ],
+      "score": 79,
+      "usualScore": 78,
+      "status": "strong"
+    },
+    {
+      "ability": "recognition",
+      "label": "Face and name recognition",
+      "what": "Knowing familiar faces and putting the right name to them.",
+      "everyday": "Recognising visitors, relatives on video calls and neighbours.",
+      "games": [
+        "who-is-this"
+      ],
+      "score": 52,
+      "usualScore": 72,
+      "status": "needs_focus"
+    },
+    {
+      "ability": "routine",
+      "label": "Routine and sequencing",
+      "what": "Putting the steps of a day or a task in the right order (planning).",
+      "everyday": "Getting ready in the morning, cooking, taking medicine at the right step of the day.",
+      "games": [
+        "my-day"
+      ],
+      "score": 65,
+      "usualScore": 67,
+      "status": "needs_focus"
+    },
+    {
+      "ability": "attention",
+      "label": "Listening attention",
+      "what": "Focusing on a sound and connecting it to a memory.",
+      "everyday": "Following a conversation, noticing the doorbell or the pressure-cooker whistle.",
+      "games": [
+        "sounds-of-home"
+      ],
+      "score": null,
+      "usualScore": 68,
+      "status": "not_played"
+    },
+    {
+      "ability": "daily_living",
+      "label": "Daily routine (reminders)",
+      "what": "Following the day's medicines, water, meals and walks.",
+      "everyday": "Taking medicines on time and eating and drinking enough.",
+      "games": [],
+      "score": 67,
+      "usualScore": null,
+      "status": "needs_focus"
+    }
+  ],
+  "days": [
+    {
+      "date": "2026-11-30",
+      "minutes": 17,
+      "minutesByGame": {
+        "memory-match": 7,
+        "who-is-this": 10
+      },
+      "sessions": 2,
+      "score": 63,
+      "remindersDue": 6,
+      "remindersDone": 3,
+      "remindersMissed": 3,
+      "firstActive": "8:02 AM",
+      "lastActive": "5:07 PM",
+      "active": true
+    },
+    {
+      "date": "2026-12-01",
+      "minutes": 17,
+      "minutesByGame": {
+        "my-day": 9,
+        "who-is-this": 8
+      },
+      "sessions": 2,
+      "score": 59,
+      "remindersDue": 6,
+      "remindersDone": 4,
+      "remindersMissed": 2,
+      "firstActive": "8:09 AM",
+      "lastActive": "5:16 PM",
+      "active": true
+    },
+    {
+      "date": "2026-12-02",
+      "minutes": 21,
+      "minutesByGame": {
+        "who-is-this": 10,
+        "memory-match": 11
+      },
+      "sessions": 2,
+      "score": 68,
+      "remindersDue": 6,
+      "remindersDone": 5,
+      "remindersMissed": 1,
+      "firstActive": "8:15 AM",
+      "lastActive": "8:35 PM",
+      "active": true
+    },
+    {
+      "date": "2026-12-03",
+      "minutes": 19,
+      "minutesByGame": {
+        "memory-match": 19
+      },
+      "sessions": 2,
+      "score": 79,
+      "remindersDue": 6,
+      "remindersDone": 4,
+      "remindersMissed": 2,
+      "firstActive": "8:16 AM",
+      "lastActive": "5:14 PM",
+      "active": true
+    },
+    {
+      "date": "2026-12-04",
+      "minutes": 19,
+      "minutesByGame": {
+        "who-is-this": 19
+      },
+      "sessions": 2,
+      "score": 52,
+      "remindersDue": 6,
+      "remindersDone": 3,
+      "remindersMissed": 3,
+      "firstActive": "8:04 AM",
+      "lastActive": "6:14 PM",
+      "active": true
+    },
+    {
+      "date": "2026-12-05",
+      "minutes": 9,
+      "minutesByGame": {
+        "my-day": 9
+      },
+      "sessions": 1,
+      "score": 65,
+      "remindersDue": 6,
+      "remindersDone": 5,
+      "remindersMissed": 1,
+      "firstActive": "8:00 AM",
+      "lastActive": "8:47 PM",
+      "active": true
+    },
+    {
+      "date": "2026-12-06",
+      "minutes": 17,
+      "minutesByGame": {
+        "who-is-this": 12,
+        "my-day": 5
+      },
+      "sessions": 2,
+      "score": 60,
+      "remindersDue": 6,
+      "remindersDone": 4,
+      "remindersMissed": 2,
+      "firstActive": "8:07 AM",
+      "lastActive": "8:36 PM",
+      "active": true
+    }
+  ],
+  "today": [
+    {
+      "minute": 480,
+      "time": "8:00 AM",
+      "type": "reminder",
+      "kind": "MEDICINE",
+      "title": "Morning medicine",
+      "detail": "Done at 8:07 AM, 7 min after it rang",
+      "status": "done"
+    },
+    {
+      "minute": 554,
+      "time": "9:14 AM",
+      "type": "game",
+      "gameId": "who-is-this",
+      "title": "Played Who is this?",
+      "detail": "12 min · level 2 · 66% right first try · 4.0s per answer",
+      "status": "done"
+    },
+    {
+      "minute": 630,
+      "time": "10:30 AM",
+      "type": "reminder",
+      "kind": "WATER",
+      "title": "Drink water",
+      "detail": "Done at 10:35 AM, 5 min after it rang",
+      "status": "done"
+    },
+    {
+      "minute": 780,
+      "time": "1:00 PM",
+      "type": "reminder",
+      "kind": "MEAL",
+      "title": "Lunch",
+      "detail": "Missed",
+      "status": "missed"
+    },
+    {
+      "minute": 787,
+      "time": "1:07 PM",
+      "type": "game",
+      "gameId": "my-day",
+      "title": "Played My Day",
+      "detail": "5 min · level 2 · 76% right first try · 8.3s per answer",
+      "status": "done"
+    },
+    {
+      "minute": 1020,
+      "time": "5:00 PM",
+      "type": "reminder",
+      "kind": "WALK",
+      "title": "Evening walk",
+      "detail": "Done at 5:14 PM, 14 min after it rang",
+      "status": "done"
+    },
+    {
+      "minute": 1080,
+      "time": "6:00 PM",
+      "type": "reminder",
+      "kind": "MEDICINE",
+      "title": "Evening medicine",
+      "detail": "Missed",
+      "status": "missed"
+    },
+    {
+      "minute": 1230,
+      "time": "8:30 PM",
+      "type": "reminder",
+      "kind": "MEAL",
+      "title": "Dinner",
+      "detail": "Done at 8:36 PM, 6 min after it rang",
+      "status": "done"
+    }
+  ],
+  "engagement": {
+    "totalMinutes": 119,
+    "avgMinutesPerDay": 17,
+    "usualMinutesPerDay": 18.7,
+    "vsUsualPct": -9,
+    "activeDays": 7,
+    "gameDays": 7,
+    "days": 7,
+    "daysWithoutGamesInARow": 0,
+    "byPeriod": [
+      {
+        "period": "morning",
+        "sessions": 7,
+        "minutes": 64,
+        "accuracy": 0.77
+      },
+      {
+        "period": "afternoon",
+        "sessions": 6,
+        "minutes": 55,
+        "accuracy": 0.71
+      },
+      {
+        "period": "evening",
+        "sessions": 0,
+        "minutes": 0,
+        "accuracy": null
+      }
+    ],
+    "bestPeriod": "morning",
+    "minutesShareByGame": {
+      "memory-match": 0.31,
+      "who-is-this": 0.5,
+      "my-day": 0.19
+    }
+  },
+  "reminders": {
+    "due": 42,
+    "done": 28,
+    "missed": 14,
+    "adherence": 0.67,
+    "byKind": [
+      {
+        "kind": "MEAL",
+        "label": "Meals",
+        "due": 14,
+        "done": 8,
+        "missed": 6,
+        "adherence": 0.57,
+        "typicalDelayMinutes": 10
+      },
+      {
+        "kind": "MEDICINE",
+        "label": "Medicines",
+        "due": 14,
+        "done": 8,
+        "missed": 6,
+        "adherence": 0.57,
+        "typicalDelayMinutes": 8
+      },
+      {
+        "kind": "WALK",
+        "label": "Walks",
+        "due": 7,
+        "done": 7,
+        "missed": 0,
+        "adherence": 1,
+        "typicalDelayMinutes": 14
+      },
+      {
+        "kind": "WATER",
+        "label": "Water",
+        "due": 7,
+        "done": 5,
+        "missed": 2,
+        "adherence": 0.71,
+        "typicalDelayMinutes": 6
+      }
+    ],
+    "mostMissed": [
+      {
+        "title": "Evening medicine",
+        "missed": 6
+      },
+      {
+        "title": "Dinner",
+        "missed": 4
+      },
+      {
+        "title": "Drink water",
+        "missed": 2
+      }
+    ],
+    "missedByPeriod": {
+      "morning": 2,
+      "evening": 10,
+      "afternoon": 2
+    }
+  },
+  "inactivity": {
+    "status": "active",
+    "label": "Active recently",
+    "minutesSinceLastActivity": 171,
+    "quietAfterMinutes": 180,
+    "alertAfterMinutes": 360,
+    "wakingHours": false
+  },
+  "strengths": [
+    "Short-term memory is a strength (Memory Match): Accurate and confident: 88% right on the first try (usual 87%), 3.7s per answer.",
+    "Plays nearly every day (7 of 7 days)."
+  ],
+  "weakPoints": [
+    "Face and name recognition needs focus (Who is this?): Gets 64% right on the first try, down from a usual 84%. Needs about 3.0 hints per game.",
+    "Routine and sequencing needs focus (My Day): Takes 8.5s per answer, 58% slower than the usual 5.4s.",
+    "Only 67% of reminders done (14 missed).",
+    "Medicines: 8 of 14 taken (6 missed)."
+  ],
+  "recommendations": [
+    {
+      "priority": "high",
+      "area": "medicine",
+      "text": "Medicines are being missed. \"Evening medicine\" is missed most often (6×). Try a call at that time, or move the reminder to a time Bina is usually active."
+    },
+    {
+      "priority": "high",
+      "area": "recognition",
+      "gameId": "who-is-this",
+      "text": "Focus on face and name recognition: Look through the family album together before playing, and add clear, recent photos of the people who visit most. Aim for one short game a day at level 1.",
+      "everyday": "When someone arrives or calls, say their name and relation first: \"It's Rina, your daughter\"."
+    },
+    {
+      "priority": "high",
+      "area": "routine",
+      "gameId": "my-day",
+      "text": "Focus on routine and sequencing: Talk through the morning steps aloud while doing them, then play My Day at an easier level. Aim for one short game a day at level 1.",
+      "everyday": "Put a simple picture chart of the daily routine near the bed or kitchen."
+    },
+    {
+      "priority": "medium",
+      "area": "attention",
+      "gameId": "sounds-of-home",
+      "text": "Try Sounds of Home — it trains listening attention and reminiscence, which has not been practised in this period."
+    },
+    {
+      "priority": "low",
+      "area": "routine",
+      "text": "Bina does best in the morning. Suggest games at that time."
+    },
+    {
+      "priority": "low",
+      "area": "balance",
+      "text": "Most play time goes to Who is this? (50%). Mix in the other games so every ability gets practice."
+    }
+  ],
+  "plan": {
+    "bestTime": "morning",
+    "totalMinutes": 18,
+    "steps": [
+      {
+        "gameId": "memory-match",
+        "title": "Memory Match",
+        "minutes": 3,
+        "level": 3,
+        "why": "Warm-up on a game they enjoy and do well."
+      },
+      {
+        "gameId": "who-is-this",
+        "title": "Who is this?",
+        "minutes": 6,
+        "level": 1,
+        "why": "Practise face and name recognition at an easier level, with hints."
+      },
+      {
+        "gameId": "my-day",
+        "title": "My Day",
+        "minutes": 6,
+        "level": 1,
+        "why": "Practise routine and sequencing at an easier level, with hints."
+      },
+      {
+        "gameId": "memory-match",
+        "title": "Memory Match",
+        "minutes": 3,
+        "level": 3,
+        "why": "Finish on a win so they leave feeling good."
+      }
+    ]
+  },
+  "method": "Each game is compared with this person's own earlier games (median and spread of the weeks before this period). 'Needs focus' means first-try accuracy fell by 8+ points and 1.5 standard deviations, answers became 25%+ slower, accuracy is under 60%, or 2+ hints are needed per game.",
+  "disclaimer": "These are support signals compared only with this person's own usual. They are not a diagnosis; please discuss changes with a doctor.",
+  "lastActivity": {
+    "at": "2026-12-06T15:06:00.000Z",
+    "date": "2026-12-06",
+    "time": "8:36 PM"
+  },
+  "generatedAt": "2026-12-06T17:57:02.482Z"
+}

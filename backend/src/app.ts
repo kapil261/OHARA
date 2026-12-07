@@ -12,6 +12,7 @@ import { authRouter } from './modules/auth/routes.js';
 import { contentRouter } from './modules/content/routes.js';
 import { devicesRouter } from './modules/devices/routes.js';
 import { familyRouter } from './modules/family/routes.js';
+import { analysisRouter } from './modules/analysis/routes.js';
 import { gamesRouter } from './modules/games/routes.js';
 import { healthWorkerRouter } from './modules/healthworker/routes.js';
 import { meRouter } from './modules/me/routes.js';
@@ -60,7 +61,7 @@ export function createApp() {
   app.use('/api', apiLimiter);
   for (const r of [
     authRouter, meRouter, devicesRouter, patientsRouter, remindersRouter, alertsRouter, mediaRouter, familyRouter,
-    gamesRouter, progressRouter, teamRouter, healthWorkerRouter, syncRouter, pushRouter, voiceRouter, privacyRouter, contentRouter,
+    gamesRouter, progressRouter, analysisRouter, teamRouter, healthWorkerRouter, syncRouter, pushRouter, voiceRouter, privacyRouter, contentRouter,
   ]) app.use('/api', r);
 
   app.use(notFoundHandler);

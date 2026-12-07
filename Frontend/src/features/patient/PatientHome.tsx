@@ -2,10 +2,10 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useGateMe } from '../../app/AppGate';
 import { ActionTile, FamilyPhoto, Icon, Page, Section, TreeLines } from '../../components/ui';
-import { useT } from '../../i18n/strings';
+import { STRINGS, useT } from '../../i18n/strings';
 import { fmtTime } from '../../lib/models';
 import { usePatientInfo } from '../../lib/live';
-import { speak, stopSpeaking } from '../../lib/voice';
+import { speakAsync, stopSpeaking } from '../../lib/voice';
 import { useFamily, useSchedule } from '../../lib/data';
 import { useUiStore } from '../../store/uiStore';
 import { KindBadge, StatusChip, nextItem } from './schedule-ui';
@@ -37,10 +37,14 @@ export const PatientHome = () => {
       setSpeaking(false);
       return;
     }
-    const text = [`${hello}, ${name}.`, today + '.', t.leavesToday(done, schedule.length) + '.', next ? t.nextIs(next.title, fmtTime(next.time)) : t.allDone].join(' ');
-    if (speak(text, { force: true })) {
+    const say = (s: typeof t, day: string, hi: string) =>
+      [`${hi}, ${name}.`, day + '.', s.leavesToday(done, schedule.length) + '.', next ? s.nextIs(next.title, fmtTime(next.time)) : s.allDone].join(' ');
+    const en = STRINGS.en;
+    const enText = say(en, now.toLocaleDateString('en-IN', { weekday: 'long', day: 'numeric', month: 'long' }), h < 12 ? en.goodMorning : h < 17 ? en.goodAfternoon : en.goodEvening);
+    const r = speakAsync(say(t, today, hello), { force: true, en: enText });
+    if (r.started) {
       setSpeaking(true);
-      window.setTimeout(() => setSpeaking(false), Math.min(12000, text.length * 90));
+      void r.done.then(() => setSpeaking(false));
     }
   };
 

@@ -128,3 +128,42 @@ class DeclineResponse(BaseModel):
     persistenceCount: int = 0
     reason: str = ""  # Direct compatibility with backend mlClient.ts
     notes: str = ""
+
+
+# --- Care analysis (per-game, per-ability, daily routine, inactivity) ---
+# The backend converts every time to the patient's local calendar date and minute of day,
+# so this service needs no timezone database.
+class AnalysisSession(BaseModel):
+    gameId: str
+    level: int = Field(default=1, ge=1, le=10)
+    accuracy: float = Field(ge=0.0, le=1.0)
+    responseTimeMs: float = Field(ge=0.0)
+    hintsUsed: int = Field(default=0, ge=0)
+    rounds: int = Field(default=0, ge=0)
+    durationMs: float = Field(default=0.0, ge=0.0)
+    date: str  # local "YYYY-MM-DD"
+    minute: int = Field(ge=0, le=1439)  # local minute of day
+
+
+class AnalysisReminder(BaseModel):
+    title: str
+    kind: str
+    date: str
+    dueMinute: int = Field(ge=0, le=1439)
+    status: str  # PENDING | DONE | SNOOZED | MISSED
+    doneMinute: Optional[int] = Field(default=None, ge=0, le=1439)
+    delayMinutes: Optional[float] = None
+
+
+class AnalysisRequest(BaseModel):
+    patientId: str
+    name: str = "The patient"
+    today: str  # local "YYYY-MM-DD"
+    nowMinute: int = Field(default=720, ge=0, le=1439)
+    dates: List[str]  # the analysed range, oldest first, ends with today
+    sessions: List[AnalysisSession] = Field(default_factory=list)  # range + earlier history (baseline)
+    reminders: List[AnalysisReminder] = Field(default_factory=list)  # range only
+    minutesSinceLastActivity: Optional[float] = None
+    activityBaselineMinutes: Optional[float] = None
+    wakeStartMinute: int = 7 * 60
+    wakeEndMinute: int = 21 * 60

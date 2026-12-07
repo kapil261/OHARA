@@ -1,6 +1,10 @@
 import { Icon, Page, PageHeader, TreeLines } from '../../components/ui';
 import { fmtTime } from '../../lib/models';
-import { setStatus, useSchedule } from '../../lib/data';
+import { usePt } from '../../i18n/patient';
+import { STRINGS, useT } from '../../i18n/strings';
+import { clearSnooze, snoozeLocally } from '../../lib/alarm';
+import { setStatus, snoozeReminder, useSchedule } from '../../lib/data';
+import { playClip } from '../../lib/voice';
 import { useUiStore } from '../../store/uiStore';
 import { KindBadge, StatusChip, nextItem } from './schedule-ui';
 
@@ -11,25 +15,38 @@ export const RemindersPage = () => {
   const next = nextItem(schedule);
   const done = schedule.filter((s) => s.status === 'done').length;
   const pct = schedule.length ? Math.round((done / schedule.length) * 100) : 0;
+  const p = usePt();
+  const t = useT();
+  const markDone = (id: string) => {
+    clearSnooze(id);
+    void setStatus(id, 'done');
+  };
+  const later = async (id: string, title: string) => {
+    if ((await snoozeReminder(id)) === 'limit') {
+      void playClip(undefined, t.stillWaiting(title), { force: true, en: STRINGS.en.stillWaiting(title) });
+      return;
+    }
+    snoozeLocally(id);
+  };
 
   return (
     <Page>
       <PageHeader
-        eyebrow="Reminders"
-        title="Your day"
-        lead="Each reminder plays in your family's voice. Every one you finish adds a leaf to your tree."
+        eyebrow={t.reminders}
+        title={p.yourDay}
+        lead={p.remindersLead}
         actions={
           <>
           {next && (
             <button type="button" className="btn-secondary" onClick={() => ring(next.id)}>
-              <Icon.Bell className="h-6 w-6" /> Ring now
+              <Icon.Bell className="h-6 w-6" /> {p.ringNow}
             </button>
           )}
           <span className="inline-flex items-center gap-3 rounded-pill border border-ohara-line bg-ohara-surface px-5 py-3 text-base font-semibold">
             <span className="relative h-3 w-28 overflow-hidden rounded-pill bg-ohara-sunken">
               <span className="absolute inset-y-0 left-0 rounded-pill bg-ohara-tea transition-[width] duration-500" style={{ width: `${pct}%` }} />
             </span>
-            {done} of {schedule.length} done
+            {p.doneOf(done, schedule.length)}
           </span>
           </>
         }
@@ -45,18 +62,21 @@ export const RemindersPage = () => {
               <Icon.Bell className="h-10 w-10" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="text-lg text-white/75">Now · {fmtTime(next.time)}</p>
+              <p className="text-lg text-white/75">
+                {p.now} · {fmtTime(next.time)}
+              </p>
               <h2 className="text-3xl font-extrabold tracking-tight">{next.title}</h2>
               <p className="mt-1 text-lg text-white/80">
-                {next.detail} · <span className="text-ohara-lime">voice of {next.voice}</span>
+                {next.detail}
+                {next.voice && <span className="text-ohara-lime"> · {p.voiceOf(next.voice)}</span>}
               </p>
             </div>
             <div className="flex flex-col gap-3 sm:flex-row">
-              <button type="button" className="btn bg-white text-ohara-night hover:bg-ohara-lime" onClick={() => setStatus(next.id, 'done')}>
-                <Icon.Check className="h-7 w-7" /> Done
+              <button type="button" className="btn bg-white text-ohara-night hover:bg-ohara-lime" onClick={() => markDone(next.id)}>
+                <Icon.Check className="h-7 w-7" /> {t.done}
               </button>
-              <button type="button" className="btn border border-white/40 text-white hover:bg-white/10" onClick={() => setStatus(next.id, 'snoozed')}>
-                <Icon.Clock className="h-7 w-7" /> Later
+              <button type="button" className="btn border border-white/40 text-white hover:bg-white/10" onClick={() => void later(next.id, next.title)}>
+                <Icon.Clock className="h-7 w-7" /> {t.inFiveMin}
               </button>
             </div>
           </div>
@@ -68,8 +88,8 @@ export const RemindersPage = () => {
             <Icon.Tree className="h-12 w-12" />
           </span>
           <div className="relative">
-            <h2 className="text-3xl font-extrabold tracking-tight text-ohara-tea-ink">Your tree grew today</h2>
-            <p className="text-lg text-ohara-muted">Everything is done. Well done — rest well.</p>
+            <h2 className="text-3xl font-extrabold tracking-tight text-ohara-tea-ink">{p.treeGrew}</h2>
+            <p className="text-lg text-ohara-muted">{p.allDoneRest}</p>
           </div>
         </section>
       )}
@@ -86,11 +106,11 @@ export const RemindersPage = () => {
             <StatusChip status={s.status} />
             {s.status === 'done' ? (
               <button type="button" className="btn-ghost" onClick={() => setStatus(s.id, 'later')}>
-                Undo
+                {p.undo}
               </button>
             ) : (
-              <button type="button" className="btn-secondary" onClick={() => setStatus(s.id, 'done')}>
-                <Icon.Check className="h-6 w-6" /> Done
+              <button type="button" className="btn-secondary" onClick={() => markDone(s.id)}>
+                <Icon.Check className="h-6 w-6" /> {t.done}
               </button>
             )}
           </li>

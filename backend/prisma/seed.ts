@@ -14,7 +14,7 @@ import { addDays, localDate, zonedTimeToUtc } from '../src/utils/time.js';
 
 const prisma = new PrismaClient();
 const TZ = 'Asia/Kolkata';
-const DAYS = 14;
+const DAYS = 28;
 const now = new Date();
 const today = localDate(now, TZ);
 
@@ -111,8 +111,21 @@ async function seedSchedule(patientId: string, items: ReminderSeed[], adherence:
   }
 }
 
-/** Game sessions over the last 14 days. `drift` < 0 slowly lowers accuracy (shows a gentle decline). */
-async function seedGames(patientId: string, perDay: number, baseAcc: number, baseRt: number, drift = 0) {
+/**
+ * How one game differs from the patient's overall level. `recent*` apply to the last 7 days only
+ * (so the analysis can see a change against the earlier weeks); `stopDaysAgo` = not played since.
+ */
+interface GameProfile {
+  acc?: number;
+  rt?: number;
+  recentAcc?: number;
+  recentRt?: number;
+  recentHints?: number;
+  stopDaysAgo?: number;
+}
+
+/** Game sessions over the last DAYS days. `drift` < 0 slowly lowers accuracy (shows a gentle decline). */
+async function seedGames(patientId: string, perDay: number, baseAcc: number, baseRt: number, drift = 0, profile: Record<string, GameProfile> = {}) {
   const ids = ['memory-match', 'who-is-this', 'my-day', 'sounds-of-home'];
   for (let i = DAYS - 1; i >= 0; i--) {
     const date = addDays(today, -i);
@@ -121,16 +134,21 @@ async function seedGames(patientId: string, perDay: number, baseAcc: number, bas
       const playedAt = zonedTimeToUtc(date, `${String(9 + k * 4).padStart(2, '0')}:${String(Math.floor(rand() * 50)).padStart(2, '0')}`, TZ);
       if (playedAt > now) continue;
       const age = DAYS - 1 - i;
-      const accuracy = Math.min(1, Math.max(0.2, jitter(baseAcc + drift * age, 0.06)));
+      const playable = ids.filter((g) => profile[g]?.stopDaysAgo === undefined || i > profile[g]!.stopDaysAgo!);
+      const gameId = playable[Math.floor(rand() * playable.length)]!;
+      const pr = profile[gameId] ?? {};
+      const recent = i < 7;
+      const accuracy = Math.min(1, Math.max(0.2, jitter(baseAcc + (pr.acc ?? 0) + (recent ? (pr.recentAcc ?? 0) : 0) + drift * age, 0.04)));
+      const rtFactor = (pr.rt ?? 1) * (recent ? (pr.recentRt ?? 1) : 1);
       const rounds = 6 + Math.floor(rand() * 5);
       await prisma.gameSession.create({
         data: {
           patientId,
-          gameId: ids[Math.floor(rand() * ids.length)]!,
+          gameId,
           level: accuracy > 0.85 ? 3 : accuracy > 0.65 ? 2 : 1,
           accuracy: Math.round(accuracy * 100) / 100,
-          responseTimeMs: Math.round(jitter(baseRt - drift * age * 4000, 400)),
-          hintsUsed: accuracy < 0.7 ? 2 : Math.floor(rand() * 2),
+          responseTimeMs: Math.round(jitter((baseRt - drift * age * 4000) * rtFactor, 300)),
+          hintsUsed: (recent ? (pr.recentHints ?? 0) : 0) + (accuracy < 0.7 ? 2 : Math.floor(rand() * 2)),
           rounds,
           durationMs: Math.round(jitter(9, 4) * 60_000),
           playedAt,
@@ -212,8 +230,16 @@ async function main() {
       { name: 'Bablu', relation: 'Grandson', place: 'Delhi', hue: 'lime', memory: 'Learning to ride a cycle' },
     ].map((f) => ({ ...f, patientId: bina.id })),
   });
-  await seedSchedule(bina.id, binaReminders, 0.88);
-  await seedGames(bina.id, 1.5, 0.82, 4200, -0.004);
+  // Evening reminders are missed more often, so the analysis has a routine pattern to find.
+  await seedSchedule(bina.id, binaReminders, 0.9, true);
+  // Bina: strong at Memory Match, recently struggling with faces (Who is this?), slower at My Day,
+  // and has not played Sounds of Home this week.
+  await seedGames(bina.id, 2, 0.8, 4200, 0, {
+    'memory-match': { acc: 0.08, rt: 0.85 },
+    'who-is-this': { acc: 0.04, recentAcc: -0.22, recentHints: 1 },
+    'my-day': { rt: 1.3, recentRt: 1.55 },
+    'sounds-of-home': { stopDaysAgo: 8 },
+  });
 
   const ago = (min: number) => new Date(now.getTime() - min * 60_000);
   await prisma.alert.createMany({

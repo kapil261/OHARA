@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { assertPatientMedia } from '../media/service.js';
 import { ReminderKind, type OccurrenceStatus } from '@prisma/client';
 import { env, features } from '../../config/env.js';
 import { pushTo } from '../../integrations/webpush.js';
@@ -43,11 +44,10 @@ async function loadPatient(id: string) {
   return prisma.patient.findUniqueOrThrow({ where: { id } });
 }
 
-async function checkMedia(patientId: string, ids: (string | null | undefined)[]) {
-  const wanted = ids.filter((x): x is string => Boolean(x));
-  if (!wanted.length) return;
-  const n = await prisma.mediaItem.count({ where: { id: { in: wanted }, patientId } });
-  if (n !== new Set(wanted).size) throw badRequest('Media does not belong to this patient');
+/** The voice must be a recording and the photo a photo, both of this patient. */
+async function checkMedia(patientId: string, voiceMediaId?: string | null, photoMediaId?: string | null) {
+  await assertPatientMedia(patientId, [voiceMediaId], 'VOICE');
+  await assertPatientMedia(patientId, [photoMediaId], 'PHOTO');
 }
 
 /** Build one day's schedule in the demo `ScheduleItem` shape. Shared by the schedule route and sync pull. */
@@ -126,7 +126,7 @@ remindersRouter.post('/patients/:patientId/reminders', requireAuth, requirePatie
       return res.status(200).json(existing);
     }
   }
-  await checkMedia(patientId, [body.voiceMediaId, body.photoMediaId]);
+  await checkMedia(patientId, body.voiceMediaId, body.photoMediaId);
   const r = await prisma.reminder.create({
     data: {
       ...body,
@@ -146,7 +146,7 @@ remindersRouter.patch('/patients/:patientId/reminders/:reminderId', requireAuth,
   const patientId = req.access!.patientId;
   const existing = await prisma.reminder.findFirst({ where: { id: String(req.params.reminderId), patientId } });
   if (!existing) throw notFound('Reminder');
-  await checkMedia(patientId, [body.voiceMediaId, body.photoMediaId]);
+  await checkMedia(patientId, body.voiceMediaId, body.photoMediaId);
   const r = await prisma.reminder.update({ where: { id: existing.id }, data: body });
   if (body.time && body.time !== existing.time) {
     // Re-time today's and future open occurrences so the cron fires at the new time.
@@ -219,7 +219,7 @@ export async function recordReminderEvent(patientId: string, reminderId: string,
       snoozeCount: occ.snoozeCount,
     });
   }
-  const snoozedUntil = input.status === 'SNOOZED' ? new Date(at.getTime() + (input.snoozeMinutes ?? 10) * 60_000) : null;
+  const snoozedUntil = input.status === 'SNOOZED' ? new Date(at.getTime() + (input.snoozeMinutes ?? 5) * 60_000) : null;
   await prisma.$transaction([
     prisma.reminderOccurrence.update({
       where: { id: occ.id },

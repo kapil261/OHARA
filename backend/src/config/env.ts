@@ -68,13 +68,22 @@ const schema = z.object({
   MSG91_ALERT_TEMPLATE_ID: z.string().optional(),
 
   // Reminder escalation ladder, minutes after the reminder is due.
-  REPEAT_AFTER_MIN: z.coerce.number().default(10),
+  REPEAT_AFTER_MIN: z.coerce.number().min(1).default(5),
+  // How long an unanswered reminder keeps ringing on the elder's phone.
+  RING_FOR_MIN: z.coerce.number().min(5).default(180),
   MISSED_AFTER_MIN: z.coerce.number().default(30),
   SMS_AFTER_MIN: z.coerce.number().default(45),
   EMAIL_AFTER_MIN: z.coerce.number().default(45),
-  MAX_SNOOZES: z.coerce.number().int().min(0).default(2),
+  MAX_SNOOZES: z.coerce.number().int().min(0).default(6),
   // Raise a "phone offline" alert after this many hours without contact.
   DEVICE_SILENT_HOURS: z.coerce.number().default(48),
+  // Inactivity alert: no game, reminder answer or SOS for this many waking hours -> alert the care team.
+  INACTIVITY_HOURS: z.coerce.number().min(1).max(16).default(6),
+  // Waking hours (patient's local time) during which inactivity is watched.
+  WAKE_START: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).default('07:00'),
+  WAKE_END: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).default('21:00'),
+  // Days without any game before a "no games" alert.
+  NO_GAMES_DAYS: z.coerce.number().int().min(1).max(14).default(3),
   // Days a deleted patient can be restored before everything is purged.
   DELETE_GRACE_DAYS: z.coerce.number().default(30),
   ENABLE_JOBS: bool(true),

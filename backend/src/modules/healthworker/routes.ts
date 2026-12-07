@@ -81,6 +81,11 @@ healthWorkerRouter.get('/health-worker/patients', requireAuth, requireUser, requ
         return dd.length ? Math.round((dd.filter((o) => o.status === 'DONE').length / dd.length) * 100) / 100 : 1;
       });
 
+      // Minutes of brain games per day, last 7 days (the "Activity" sparkline).
+      const activity = days.map((d) =>
+        Math.round(sessions.filter((s) => localDate(s.playedAt, p.timezone) === d).reduce((a, s) => a + s.durationMs, 0) / 60_000),
+      );
+
       // 30-day memory trend vs the patient's own earlier baseline.
       const recent = sessions.filter((s) => trendDays.includes(localDate(s.playedAt, p.timezone)));
       const earlier = sessions.filter((s) => localDate(s.playedAt, p.timezone) < trendDays[0]);
@@ -131,7 +136,10 @@ healthWorkerRouter.get('/health-worker/patients', requireAuth, requireUser, requ
         lastSeen: relativeLabel(lastSeenAt, now, p.timezone),
         lastSeenAt: lastSeenAt?.toISOString() ?? null,
         adherence: Math.round(adherence * 100) / 100,
+        // Daily medicine/reminder adherence (0..1), last 7 days.
         trend,
+        // Daily minutes of brain games, last 7 days.
+        activity,
         memoryTrend,
         memoryScore: memory.score,
         memoryBaseline: memory.baseline,

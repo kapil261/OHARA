@@ -31,10 +31,12 @@ from app.schemas import (
     DeclineResponse,
     RoundHistoryItem,
     RecentMetric,
+    AnalysisRequest,
 )
 from app.difficulty.elo import calculate_next_difficulty, difficulty_for_level
 from app.baseline.baseline import compute_baseline_stats
 from app.decline.detector import evaluate_decline
+from app.analysis.engine import analyse
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
 logger = logging.getLogger("ohara-ai")
@@ -132,6 +134,7 @@ def version_info() -> VersionResponse:
             "difficulty": "Elo Rating (errorless learning dignity credit 0.7, step clamp +/-1)",
             "baseline": f"{MIN_BASELINE_SAMPLES}-session Median Bootstrap + EWMA (alpha={DEFAULT_EWMA_ALPHA})",
             "decline": "Z-score Multi-day Persistence Filter (>=3 days, elder self-baseline)",
+            "analysis": "Per-game personal baseline (median + spread), ability mapping, routine and inactivity analysis",
         },
     )
 
@@ -268,4 +271,21 @@ def decline_detection(req: DeclineRequest) -> DeclineResponse:
 
     except Exception as e:
         logger.error(f"Error detecting decline for patient {req.patientId}: {e}", exc_info=True)
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
+@app.post("/analysis", dependencies=[Depends(verify_ml_key)], tags=["Analytics"])
+def care_analysis(req: AnalysisRequest) -> dict:
+    """
+    Full care analysis for the caregiver and health worker:
+    - Per game: accuracy and seconds per answer vs the elder's own usual for THAT game, hints, level trend
+    - Per ability (memory, recognition, routine, attention, daily routine): what is strong, what needs focus
+    - Day by day: minutes per game, reminders done/missed, first and last activity
+    - Reminders by kind, typical delay, most-missed reminder; inactivity status
+    - Strengths, weak points, prioritised recommendations and a gentle plan for tomorrow
+    """
+    try:
+        return analyse(req)
+    except Exception as e:
+        logger.error(f"Error building analysis for patient {req.patientId}: {e}", exc_info=True)
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))

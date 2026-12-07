@@ -1,0 +1,7 @@
+{
+  "falsePositiveRate": 0.0,
+  "slowSensitivity": 100.0,
+  "slowMeanDelayDays": 14.966666666666667,
+  "sharpSensitivity": 100.0,
+  "sharpMeanDelayDays": 1.9
+}
