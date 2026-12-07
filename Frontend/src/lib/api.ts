@@ -28,7 +28,8 @@ function authHeader(): Record<string, string> {
 let refreshing: Promise<boolean> | null = null;
 export function refreshSession(): Promise<boolean> {
   // A paired phone has no refresh cookie; its token is long-lived and revoked server-side.
-  if (useAuthStore.getState().isDevice) return Promise.resolve(false);
+  // An admin's "Open as" session must never be swapped back to the admin's own account by the cookie.
+  if (useAuthStore.getState().isDevice || useAuthStore.getState().openAs) return Promise.resolve(false);
   refreshing ??= fetch(`${API_BASE}/auth/refresh`, { method: 'POST', credentials: 'include' })
     .then(async (r) => {
       if (!r.ok) return false;

@@ -112,7 +112,7 @@ export const SettingsPanel = ({ forName }: { forName?: string }) => {
         {!isDevice && settings.lang !== 'en' && route !== 'native' && (
           <p className="text-sm text-ohara-muted">
             {route === 'bhashini'
-              ? `This device has no ${LANG_NAME[settings.lang]} voice, so OHARA uses Bhashini (Indian-language speech) from the server.`
+              ? `This device has no ${LANG_NAME[settings.lang]} voice, so OHARA speaks ${LANG_NAME[settings.lang]} from the server (Bhashini, or the built-in open-source voice).`
               : route === 'bengali'
                 ? 'This device has no Assamese voice and Bhashini is not set up, so a Bengali voice reads the Assamese text (same script, close sound). Add Bhashini keys on the server for a true Assamese voice.'
                 : `This device has no ${LANG_NAME[settings.lang]} voice and Bhashini is not set up, so spoken lines fall back to English. Add Bhashini keys on the server (BHASHINI_USER_ID, BHASHINI_API_KEY) for ${LANG_NAME[settings.lang]} speech.`}

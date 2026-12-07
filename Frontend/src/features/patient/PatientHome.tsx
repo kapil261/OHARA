@@ -4,11 +4,13 @@ import { useGateMe } from '../../app/AppGate';
 import { ActionTile, FamilyPhoto, Icon, Page, Section, TreeLines } from '../../components/ui';
 import { STRINGS, useT } from '../../i18n/strings';
 import { fmtTime } from '../../lib/models';
-import { usePatientInfo } from '../../lib/live';
-import { speakAsync, stopSpeaking } from '../../lib/voice';
+import { usePatientInfo, useProgress } from '../../lib/live';
+import { playClip, speakAsync, stopSpeaking } from '../../lib/voice';
+import { TeaHills } from '../../components/illustrations';
 import { useFamily, useSchedule } from '../../lib/data';
 import { useUiStore } from '../../store/uiStore';
 import { KindBadge, StatusChip, nextItem } from './schedule-ui';
+import { LanguageSwitch } from './LanguageSwitch';
 
 /**
  * Patient home: greeting, four big tiles (Play, My Family, Reminders, SOS),
@@ -30,6 +32,25 @@ export const PatientHome = () => {
   const lang = useUiStore((s) => s.settings.lang);
   const today = now.toLocaleDateString(`${lang}-IN`, { weekday: 'long', day: 'numeric', month: 'long' });
   const evening = h >= 17;
+
+  // Photo of the day: a different family member each day, to talk about and remember.
+  const dayIndex = Math.floor(now.getTime() / 86_400_000);
+  const featured = family.length ? family[dayIndex % family.length] : null;
+  const hearFeatured = () => {
+    if (!featured) return;
+    const say = t.rememberThem(featured.name, featured.relation);
+    void playClip(featured.voice, say, { force: true, en: STRINGS.en.rememberThem(featured.name, featured.relation) });
+  };
+
+  // Streak: days in a row with brain games (today counts once something is played).
+  const { weekActivity } = useProgress();
+  const days = weekActivity.map((d) => d.minutes > 0);
+  let streak = 0;
+  for (let i = days.length - 1; i >= 0; i--) {
+    if (days[i]) streak++;
+    else if (i === days.length - 1) continue; // nothing yet today: count from yesterday
+    else break;
+  }
 
   const listen = () => {
     if (speaking) {
@@ -68,6 +89,7 @@ export const PatientHome = () => {
             </div>
           </div>
           <div className="flex flex-wrap items-center gap-3">
+            <LanguageSwitch />
             <span className="inline-flex items-center gap-2 rounded-pill bg-white/10 px-4 py-2.5 text-base font-semibold">
               <Icon.Leaf className="h-5 w-5 text-ohara-lime" />
               {t.leavesToday(done, schedule.length)}
@@ -86,6 +108,40 @@ export const PatientHome = () => {
         <ActionTile to="/patient/reminders" tone="sky" icon={<Icon.Bell className="h-9 w-9" />} title={t.reminders} hint={t.medWaterMeals} delay={120} />
         <ActionTile to="/patient/sos" tone="sos" icon={<Icon.Phone className="h-9 w-9" />} title={t.sos} hint={t.callForHelp} delay={160} />
       </nav>
+
+      {/* Photo of the day + streak */}
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-5">
+        {featured && (
+          <section className="card relative flex animate-rise flex-col gap-5 overflow-hidden p-0 sm:flex-row xl:col-span-3" style={{ animationDelay: '180ms' }}>
+            <FamilyPhoto m={featured} letter="text-7xl" className="aspect-square w-full shrink-0 sm:w-56" />
+            <div className="flex min-w-0 flex-1 flex-col justify-center gap-3 p-5 sm:pl-0">
+              <p className="eyebrow">{t.photoOfDay}</p>
+              <h2 className="text-3xl font-extrabold tracking-tight">{featured.name}</h2>
+              <p className="text-lg text-ohara-muted">
+                {featured.relation}
+                {featured.place ? ` · ${featured.place}` : ''}
+              </p>
+              {featured.memory && <p className="text-base italic text-ohara-ink">“{featured.memory}”</p>}
+              <button type="button" onClick={hearFeatured} className="btn-primary w-fit">
+                <Icon.Speaker className="h-6 w-6" /> {t.hearVoice}
+              </button>
+            </div>
+          </section>
+        )}
+        <section className={`card relative flex animate-rise flex-col justify-between gap-4 overflow-hidden p-6 ${featured ? 'xl:col-span-2' : 'xl:col-span-5'}`} style={{ animationDelay: '220ms' }}>
+          <TeaHills className="pointer-events-none absolute inset-x-0 bottom-0 h-28 w-full opacity-60" />
+          <div className="relative">
+            <p className="eyebrow">🌿 {t.streak(Math.max(streak, 1))}</p>
+            <p className="mt-1 text-4xl font-extrabold tracking-tight">{streak}</p>
+            <p className="mt-1 text-base text-ohara-muted">{t.streakLead}</p>
+          </div>
+          <div className="relative flex gap-1.5" aria-hidden="true">
+            {days.map((on, i) => (
+              <Icon.Leaf key={i} className={`h-8 w-8 ${on ? 'text-ohara-tea' : 'text-ohara-line-strong'}`} />
+            ))}
+          </div>
+        </section>
+      </div>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-5">
         {/* Today */}
@@ -139,6 +195,12 @@ export const PatientHome = () => {
             </Link>
           }
         >
+          {!family.length && (
+            <div className="relative overflow-hidden rounded-xl">
+              <TeaHills className="h-32 w-full" />
+              <p className="p-3 text-center text-base text-ohara-muted">{t.noFamilyYet}</p>
+            </div>
+          )}
           <ul className="grid grid-cols-3 gap-3">
             {family.slice(0, 6).map((f) => (
               <li key={f.id}>
@@ -154,6 +216,14 @@ export const PatientHome = () => {
           </ul>
         </Section>
       </div>
+
+      {/* Credits */}
+      <footer className="flex flex-col items-center gap-2 py-4 text-center">
+        <p className="text-base text-ohara-muted">{t.createdBy}</p>
+        <Link to="/about#team" className="inline-flex items-center gap-1 text-base font-semibold text-ohara-ind-ink no-underline hover:underline">
+          {t.meetTeam} <Icon.Chevron />
+        </Link>
+      </footer>
     </Page>
   );
 };

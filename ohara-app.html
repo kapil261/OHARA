@@ -1,0 +1,647 @@
+<title>OHARA Care Companion</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#FBF7EE;--surface:#FFFEFA;--sunken:#F4EFE4;--line:#E9E2D3;--line-strong:#D6CDBA;
+  --ink:#1A241E;--muted:#5A6259;--night:#14281F;--night-2:#223C30;
+  --ind:#2F6B4F;--ind-hover:#245840;--ind-soft:#E4EFE6;--ind-ink:#21543C;--on-ind:#FFFFFF;
+  --lime:#F2B544;--lime-soft:#FDF1D6;--lime-ink:#744E0C;
+  --sky-soft:#D6EAF0;--sky-ink:#1C5C70;--tea:#3F8F5F;--tea-soft:#E2F2E6;--tea-ink:#1F643E;
+  --amb:#C8743A;--amb-soft:#FAE9DA;--amb-ink:#8A4618;--rose-soft:#F8E4EC;--rose-ink:#82284C;
+  --cri:#D9534A;--cri-soft:#FCEAE7;--cri-ink:#A63028;--cri-line:#F0C4BE;
+  --shadow:0 1px 2px rgba(26,36,30,.05),0 10px 28px rgba(26,36,30,.06);
+  --ease:cubic-bezier(.23,1,.32,1);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#101914;--surface:#17221C;--sunken:#0C140F;--line:#253329;--line-strong:#344639;
+    --ink:#EEF2EC;--muted:#A3AEA4;--night:#0A1510;--night-2:#1A2E24;
+    --ind:#62B088;--ind-hover:#78C49D;--ind-soft:#1C3327;--ind-ink:#9DD7B6;--on-ind:#0A1510;
+    --lime:#F2B544;--lime-soft:#3A2F14;--lime-ink:#F6CF83;
+    --sky-soft:#15303A;--sky-ink:#95CEE1;--tea:#62B088;--tea-soft:#173326;--tea-ink:#95D5AD;
+    --amb:#E08F55;--amb-soft:#3A2617;--amb-ink:#F0B588;--rose-soft:#3A1C28;--rose-ink:#EDA3C0;
+    --cri:#E0645A;--cri-soft:#3A1A17;--cri-ink:#F4A49C;--cri-line:#5C2A25;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px rgba(0,0,0,.25);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#101914;--surface:#17221C;--sunken:#0C140F;--line:#253329;--line-strong:#344639;
+  --ink:#EEF2EC;--muted:#A3AEA4;--night:#0A1510;--night-2:#1A2E24;
+  --ind:#62B088;--ind-hover:#78C49D;--ind-soft:#1C3327;--ind-ink:#9DD7B6;--on-ind:#0A1510;
+  --lime:#F2B544;--lime-soft:#3A2F14;--lime-ink:#F6CF83;
+  --sky-soft:#15303A;--sky-ink:#95CEE1;--tea:#62B088;--tea-soft:#173326;--tea-ink:#95D5AD;
+  --amb:#E08F55;--amb-soft:#3A2617;--amb-ink:#F0B588;--rose-soft:#3A1C28;--rose-ink:#EDA3C0;
+  --cri:#E0645A;--cri-soft:#3A1A17;--cri-ink:#F4A49C;--cri-line:#5C2A25;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 28px rgba(0,0,0,.25);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:Nunito,system-ui,-apple-system,"Segoe UI",sans-serif;font-size:16px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.wrap{max-width:1120px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
+a{color:var(--ind-ink)}
+:focus-visible{outline:3px solid var(--lime);outline-offset:3px}
+h1[tabindex]:focus{outline:none}
+.muted{color:var(--muted)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+/* header */
+.top{background:var(--night);color:#fff}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding-top:12px;padding-bottom:12px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:900;font-size:20px;letter-spacing:.04em;color:#fff;text-decoration:none;margin-right:auto}
+.brand svg{width:30px;height:30px;color:var(--lime)}
+.brand small{font-weight:700;font-size:12px;letter-spacing:.02em;color:rgba(255,255,255,.6);display:block;line-height:1}
+.modes{display:flex;gap:4px;background:rgba(255,255,255,.08);border-radius:999px;padding:4px}
+.modes a{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:38px;padding:0 16px;border-radius:999px;color:rgba(255,255,255,.82);text-decoration:none;font-weight:800;font-size:14px;transition:background .2s var(--ease),color .2s var(--ease)}
+.modes a:hover{color:#fff;background:rgba(255,255,255,.08)}
+.modes a[aria-current="page"]{background:var(--lime);color:#14281F}
+.iconbtn{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:transparent;color:#fff;cursor:pointer;font-size:18px}
+.iconbtn:hover{background:rgba(255,255,255,.1)}
+@media (max-width:680px){.modes{order:3;width:100%}.modes a{flex:1;padding:0 6px;font-size:13px}}
+
+/* basics */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;border:1.5px solid transparent;font:inherit;font-weight:800;cursor:pointer;background:var(--ind);color:var(--on-ind);text-decoration:none;transition:background .2s var(--ease),transform .2s var(--ease),border-color .2s var(--ease)}
+.btn:hover{background:var(--ind-hover)}
+.btn:active{transform:scale(.97)}
+.btn.ghost{background:transparent;color:var(--ind-ink);border-color:var(--line-strong)}
+.btn.ghost:hover{background:var(--ind-soft)}
+.btn.soft{background:var(--ind-soft);color:var(--ind-ink)}
+.btn.soft:hover{background:var(--line)}
+.btn.honey{background:var(--lime);color:#14281F}
+.btn.white{background:#fff;color:#14281F}
+.btn.white:hover{background:var(--lime)}
+.btn.sos{background:var(--cri);color:#fff}
+.btn.small{min-height:36px;padding:0 14px;font-size:14px}
+body[data-mode="patient"] main{font-size:20px}
+body[data-mode="patient"] main .btn:not(.small){min-height:64px;padding:0 28px;font-size:20px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:var(--shadow)}
+.h1{font-size:clamp(28px,5vw,40px);font-weight:900;letter-spacing:-.02em;line-height:1.15;margin:0}
+.h2{font-size:22px;font-weight:800;margin:0}
+.eyebrow{font-size:13px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:0}
+.phead{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:28px 0 18px}
+.shead{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.stack{display:flex;flex-direction:column;gap:20px}
+.rise{animation:rise .24s var(--ease) both}
+@keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+/* hero */
+.hero{position:relative;overflow:hidden;margin-top:24px;border-radius:28px;padding:clamp(22px,4vw,40px);color:#fff;background:radial-gradient(420px 300px at 95% -10%,rgba(98,176,136,.55),transparent 70%),radial-gradient(300px 200px at 70% 120%,rgba(242,181,68,.22),transparent 70%),var(--night)}
+.hero .inner{position:relative;display:flex;flex-wrap:wrap;gap:20px;align-items:center;justify-content:space-between}
+.hero .sun{display:grid;place-items:center;width:64px;height:64px;flex:none;border-radius:999px;background:rgba(255,255,255,.1);font-size:34px}
+.hero .date{color:rgba(255,255,255,.72);margin:0;font-size:18px}
+.leaves{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;background:rgba(255,255,255,.1);border-radius:999px;padding:8px 16px;font-weight:700;font-size:17px}
+.leaves span.off{opacity:.3;filter:grayscale(1)}
+
+/* tiles */
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px;margin:20px 0}
+.tile{display:flex;flex-direction:column;gap:14px;padding:24px;border-radius:20px;text-decoration:none;color:var(--ink);border:1px solid var(--line);min-height:170px;transition:transform .24s var(--ease),box-shadow .24s var(--ease)}
+.tile:hover{transform:translateY(-3px);box-shadow:var(--shadow)}
+.tile .ic{display:grid;place-items:center;width:64px;height:64px;border-radius:999px;background:var(--surface);font-size:32px}
+.tile b{font-size:26px;font-weight:900;line-height:1.1}
+.tile span.h{color:var(--muted);font-size:17px}
+.t-play{background:var(--ind-soft)}.t-fam{background:var(--surface)}.t-rem{background:var(--sky-soft)}
+.t-sos{background:var(--cri-soft);border-color:var(--cri-line)}.t-sos b{color:var(--cri-ink)}
+.split{display:grid;grid-template-columns:1fr;gap:20px}
+@media (min-width:900px){.split{grid-template-columns:3fr 2fr}}
+
+/* rows, badges, chips */
+.row{display:flex;align-items:center;gap:14px;padding:12px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .grow{flex:1;min-width:0}
+.row .t{display:block;font-weight:800;overflow-wrap:anywhere}
+.row .d{display:block;color:var(--muted);font-size:.85em}
+.badge{display:grid;place-items:center;flex:none;width:46px;height:46px;border-radius:14px;font-size:22px}
+.badge.lg{width:64px;height:64px;font-size:32px;border-radius:18px}
+.k-medicine{background:var(--rose-soft)}.k-water{background:var(--sky-soft)}.k-meal{background:var(--lime-soft)}.k-walk{background:var(--tea-soft)}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 12px;border-radius:999px;font-size:13px;font-weight:800;white-space:nowrap;background:var(--sunken);color:var(--muted)}
+.c-done,.c-stable{background:var(--tea-soft);color:var(--tea-ink)}
+.c-next{background:var(--lime-soft);color:var(--lime-ink)}
+.c-snoozed,.c-info{background:var(--sky-soft);color:var(--sky-ink)}
+.c-watch{background:var(--amb-soft);color:var(--amb-ink)}
+.c-urgent,.c-needs{background:var(--cri-soft);color:var(--cri-ink)}
+.c-example{background:var(--lime-soft);color:var(--lime-ink)}
+.nextcard{display:flex;flex-wrap:wrap;align-items:center;gap:16px;background:var(--lime-soft);border-radius:18px;padding:18px;margin-bottom:8px}
+.nextcard .eyebrow{color:var(--lime-ink)}
+.nextcard .t{font-size:1.2em;font-weight:900}
+.actions{display:flex;flex-wrap:wrap;gap:10px}
+
+/* family */
+.fam{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:16px}
+.fam .card{display:flex;flex-direction:column;gap:12px}
+.photo{display:grid;place-items:center;aspect-ratio:1/1;border-radius:18px;font-size:clamp(48px,10vw,72px)}
+.h-ind{background:var(--ind-soft)}.h-sky{background:var(--sky-soft)}.h-lime{background:var(--lime-soft)}.h-tea{background:var(--tea-soft)}.h-rose{background:var(--rose-soft)}.h-amb{background:var(--amb-soft)}
+.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.mini a{display:flex;flex-direction:column;align-items:center;gap:6px;text-decoration:none;color:var(--ink);text-align:center;line-height:1.2}
+.mini .photo{width:100%;font-size:40px}
+.mini b{font-size:17px}.mini small{color:var(--muted);font-size:14px}
+.quote{margin:0;color:var(--muted);font-style:italic}
+
+/* games */
+.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}
+.game{display:flex;flex-direction:column;gap:10px;padding:24px;border-radius:20px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none;transition:transform .24s var(--ease)}
+a.game:hover{transform:translateY(-3px)}
+.game .ic{font-size:44px}
+.game b{font-size:24px;font-weight:900}
+.game.off{opacity:.7}
+.mgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(8px,2vw,14px);max-width:600px;margin:0 auto}
+.mcard{aspect-ratio:3/4;border-radius:18px;border:2px solid transparent;background:var(--ind);color:var(--lime);font-size:clamp(30px,8vw,56px);cursor:pointer;display:grid;place-items:center;padding:0;transition:background .24s var(--ease),transform .24s var(--ease),box-shadow .24s var(--ease)}
+.mcard:hover{transform:translateY(-2px)}
+.mcard.up{background:var(--surface);border-color:var(--line-strong)}
+.mcard.done{background:var(--tea-soft);border-color:var(--tea);cursor:default}
+.mcard.hint{animation:glow 1.2s var(--ease) 3}
+@keyframes glow{50%{box-shadow:0 0 0 6px var(--lime);transform:scale(1.04)}}
+.msg{min-height:1.6em;text-align:center;font-weight:800;font-size:22px;margin:18px 0}
+.whophoto{width:min(240px,62vw);font-size:clamp(80px,20vw,120px);margin:0 auto 12px}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:12px;max-width:640px;margin:0 auto}
+.choices .btn.tried{opacity:.5}
+.win{text-align:center;padding:clamp(28px,6vw,56px) 20px}
+.win .big{font-size:96px;line-height:1;animation:rise .5s var(--ease) both}
+.win .actions{justify-content:center;margin-top:20px}
+
+/* sos */
+.soswrap{text-align:center;padding:24px 0}
+.sosbig{width:min(280px,70vw);aspect-ratio:1/1;border-radius:50%;background:var(--cri);color:#fff;border:10px solid var(--cri-line);box-shadow:0 0 0 14px var(--cri-soft);font:inherit;font-size:clamp(34px,8vw,48px);font-weight:900;cursor:pointer;margin:28px auto;display:grid;place-items:center;transition:transform .2s var(--ease)}
+.sosbig:active{transform:scale(.96)}
+
+/* caregiver */
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0 0}
+.tabs a{display:inline-flex;align-items:center;min-height:40px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line-strong);color:var(--ink);text-decoration:none;font-weight:800;font-size:15px}
+.tabs a[aria-current="page"]{background:var(--ind);color:var(--on-ind);border-color:var(--ind)}
+.tabs .n{display:inline-grid;place-items:center;min-width:22px;height:22px;margin-left:6px;border-radius:999px;background:var(--cri);color:#fff;font-size:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:16px}
+.kpi .v{font-size:34px;font-weight:900;line-height:1.1;margin-top:6px;font-variant-numeric:tabular-nums}
+.kpi .s{color:var(--muted);font-size:14px}
+.chart svg{display:block;width:100%;height:auto}
+.chart .grid{stroke:var(--line)}
+.chart .lbl{fill:var(--muted);font-size:12px;font-family:inherit}
+.chart .band{fill:var(--ind-soft)}
+.chart .line{fill:none;stroke:var(--ind);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.chart .dot{fill:var(--surface);stroke:var(--ind);stroke-width:2}
+.chart .dot.out{fill:var(--amb);stroke:var(--amb)}
+.legend{display:flex;flex-wrap:wrap;gap:16px;color:var(--muted);font-size:13px;margin-top:8px}
+.legend i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
+.form{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;align-items:end}
+.field{display:flex;flex-direction:column;gap:6px;font-weight:700;font-size:14px}
+.field input,.field select{min-height:44px;border-radius:12px;border:1.5px solid var(--line-strong);background:var(--surface);color:var(--ink);font:inherit;font-size:16px;padding:0 12px;width:100%}
+.err{color:var(--cri-ink);font-weight:700;font-size:14px;min-height:1.4em;margin:8px 0 0}
+.note{background:var(--sunken);border-radius:12px;padding:10px 14px;font-size:14px;color:var(--muted)}
+
+/* health worker */
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.filters button{min-height:38px;padding:0 16px;border-radius:999px;border:1.5px solid var(--line-strong);background:transparent;color:var(--ink);font:inherit;font-weight:800;font-size:14px;cursor:pointer}
+.filters button[aria-pressed="true"]{background:var(--ind);border-color:var(--ind);color:var(--on-ind)}
+.pt{border-top:1px solid var(--line)}
+.pt:first-child{border-top:0}
+.pt>button{display:flex;align-items:center;gap:14px;width:100%;padding:14px 4px;background:none;border:0;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:12px}
+.pt>button:hover{background:var(--sunken)}
+.avatar{display:grid;place-items:center;flex:none;width:44px;height:44px;border-radius:999px;background:var(--ind-soft);color:var(--ind-ink);font-weight:900}
+.spark{flex:none;width:90px;height:32px}
+.spark polyline{fill:none;stroke:var(--ind);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ptd{padding:4px 4px 18px 62px;display:flex;flex-direction:column;gap:12px}
+@media (max-width:560px){.spark{display:none}.ptd{padding-left:4px}}
+
+.toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,20px);opacity:0;pointer-events:none;background:var(--night);color:#fff;padding:12px 20px;border-radius:999px;font-weight:700;max-width:calc(100% - 32px);text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.25);transition:opacity .24s var(--ease),transform .24s var(--ease);z-index:10}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.foot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin:40px auto 28px;color:var(--muted);font-size:14px}
+.foot p{margin:0;max-width:640px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <a class="brand" href="#home" id="brand">
+      <svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 26C6 14 14 6 26 6c0 12-8 20-20 20Z"/><path d="M6 26 18 14"/></svg>
+      <span>OHARA<small>Care companion · demo</small></span>
+    </a>
+    <nav class="modes" aria-label="Who is using OHARA">
+      <a href="#home" data-mode="patient" id="mode-patient">Elder</a>
+      <a href="#care" data-mode="care" id="mode-care">Caregiver</a>
+      <a href="#worker" data-mode="worker" id="mode-worker">Health worker</a>
+    </nav>
+    <button class="iconbtn" type="button" data-act="theme" id="theme-btn" aria-label="Switch light or dark theme">◐</button>
+  </div>
+</header>
+
+<main id="main" class="wrap"></main>
+
+<footer class="wrap foot">
+  <p><b>OHARA supports care. It does not diagnose.</b> Every name, place and number here is example data. Nothing leaves this page, and SOS sends nothing.</p>
+  <button class="btn ghost small" type="button" data-act="reset" id="reset-btn">Reset example data</button>
+</footer>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+var $=function(s){return document.querySelector(s);};
+var esc=function(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});};
+var DAY=864e5, KEY='ohara-demo-v1', NAME='Lakhi';
+var KIND={medicine:{e:'💊',l:'Medicine'},water:{e:'💧',l:'Water'},meal:{e:'🍚',l:'Meal'},walk:{e:'🚶',l:'Walk'}};
+var GAMES={memory:'Memory Match',who:'Who is this?',myday:'My Day',sounds:'Sounds of Home'};
+var mean=function(a){return a.reduce(function(x,y){return x+y;},0)/(a.length||1);};
+var pct=function(v){return Math.round(v*100)+'%';};
+var fmtTime=function(t){var p=t.split(':').map(Number),h=p[0],m=p[1];return (h%12||12)+':'+String(m).padStart(2,'0')+(h<12?' AM':' PM');};
+var nowHM=function(){var d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');};
+var ago=function(t){var m=Math.round((Date.now()-t)/6e4);if(m<1)return 'Just now';if(m<60)return m+' min ago';var h=Math.round(m/60);if(h<24)return h+' h ago';return Math.round(h/24)+' d ago';};
+var shortDate=function(t){return new Date(t).toLocaleDateString('en-IN',{day:'numeric',month:'short'});};
+function shuffle(xs){var a=xs.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+
+/* ---------- example data ---------- */
+function seed(){
+  var now=Date.now();
+  var acc=[.82,.79,.84,.80,.83,.78,.81,.85,.80,.82,.79,.71,.69,.68];
+  var rt=[3200,3400,3100,3300,3150,3500,3250,3050,3350,3200,3450,4300,4500,4600];
+  var g=['memory','who','myday','sounds'];
+  return {v:1,
+    schedule:[
+      {id:'r1',time:'07:30',title:'Morning tablet',detail:'One white tablet with warm water',kind:'medicine',voice:'Rina',status:'done'},
+      {id:'r2',time:'09:00',title:'Glass of water',detail:'Sit down and drink slowly',kind:'water',voice:'Mainu',status:'done'},
+      {id:'r3',time:'13:00',title:'Lunch',detail:'Rice, dal and fish curry',kind:'meal',voice:'Rina',status:'pending'},
+      {id:'r4',time:'16:30',title:'Evening walk',detail:'Walk to the garden with Bikash',kind:'walk',voice:'Bikash',status:'pending'},
+      {id:'r5',time:'20:00',title:'Night tablet',detail:'Half tablet after dinner',kind:'medicine',voice:'Rina',status:'pending'}
+    ],
+    family:[
+      {id:'f1',name:'Rina',relation:'Daughter',place:'Guwahati',hue:'ind',face:'👩',memory:'Rina loves the pitha you make every Bihu.'},
+      {id:'f2',name:'Bikash',relation:'Son',place:'Nalbari',hue:'sky',face:'👨',memory:'Bikash still hums the songs you sang in the evenings.'},
+      {id:'f3',name:'Mainu',relation:'Granddaughter',place:'Guwahati',hue:'lime',face:'👧',memory:'Mainu wants you to teach her weaving on the loom.'},
+      {id:'f4',name:'Hiren',relation:'Husband',place:'Home',hue:'tea',face:'👴',memory:'Hiren planted the mango tree with you.'},
+      {id:'f5',name:'Kamala',relation:'Sister',place:'Tezpur',hue:'rose',face:'👵',memory:'Kamala calls you every Sunday morning.'},
+      {id:'f6',name:'Dipu',relation:'Grandson',place:'Bengaluru',hue:'amb',face:'👦',memory:'Dipu sends you photos from his college.'}
+    ],
+    alerts:[
+      {id:'a1',level:'watch',title:'Games were harder than usual',detail:'Last 3 sessions averaged about 69%; her usual range is about 78–85%. This is not a diagnosis. A calm check-in may help.',time:now-2*36e5,ack:false},
+      {id:'a2',level:'info',title:'Morning tablet done',detail:'Marked done at 7:34 AM.',time:now-5*36e5,ack:true},
+      {id:'a3',level:'info',title:'Lunch reminder snoozed',detail:'Yesterday, then done 10 minutes later.',time:now-26*36e5,ack:true}
+    ],
+    sessions:acc.map(function(a,i){return {id:'s'+i,gameId:g[i%4],accuracy:a,responseTimeMs:rt[i],hintsUsed:a<.75?3:1,rounds:3,playedAt:now-(13-i)*DAY-3*36e5};}),
+    patients:[
+      {id:'p2',name:'Phulmoni Basumatary',age:74,village:'Example village A, Baksa',status:'stable',adh:92,last:'Yesterday',trend:[80,82,81,83,82,84,83],note:'Enjoys Sounds of Home. Family visits daily.'},
+      {id:'p3',name:'Tomba Singh',age:79,village:'Example village B, Imphal East',status:'needs',adh:54,last:'4 days ago',trend:[78,75,73,70,67,64,62],note:'Missed the evening tablet 3 times this week. The caregiver asked for a visit.'},
+      {id:'p4',name:'Jonali Hazarika',age:71,village:'Example village C, Jorhat',status:'stable',adh:88,last:'Today',trend:[76,78,77,79,78,80,79],note:'Steady. Plays Who is this? most mornings.'},
+      {id:'p5',name:'Dhoni Boro',age:77,village:'Example village D, Kokrajhar',status:'watch',adh:73,last:'2 days ago',trend:[82,81,80,78,76,75,74],note:'Answers are slower for 2 days. Check sleep and water.'}
+    ]
+  };
+}
+function load(){try{var r=localStorage.getItem(KEY);if(r){var s=JSON.parse(r);if(s&&s.v===1)return s;}}catch(e){}return seed();}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+var S=load();
+var MG=null, WG=null, sosState='', hwFilter='all', hwOpen=null, formErr='';
+
+/* ---------- helpers ---------- */
+function items(){
+  var given=false;
+  return S.schedule.slice().sort(function(a,b){return a.time.localeCompare(b.time);}).map(function(s){
+    var st=s.status;
+    if(st==='pending'){st=given?'later':'next';given=true;}
+    return Object.assign({},s,{st:st});
+  });
+}
+var ST_LABEL={done:'Done ✓',next:'Next',later:'Later today',snoozed:'In 10 min'};
+function chip(st){return '<span class="chip c-'+st+'">'+ST_LABEL[st]+'</span>';}
+function badge(kind,lg){var k=KIND[kind]||KIND.medicine;return '<span class="badge k-'+kind+(lg?' lg':'')+'" aria-hidden="true">'+k.e+'</span>';}
+function openAlerts(){return S.alerts.filter(function(a){return !a.ack;});}
+function baseline(){
+  var ss=S.sessions.slice().sort(function(a,b){return a.playedAt-b.playedAt;});
+  if(ss.length<5)return null;
+  var b=ss.slice(0,10).map(function(s){return s.accuracy;}), m=mean(b);
+  var sd=Math.sqrt(mean(b.map(function(v){return (v-m)*(v-m);})));
+  return {m:m,lo:Math.max(0,m-1.5*sd),hi:Math.min(1,m+1.5*sd)};
+}
+var toastT;
+function toast(t){var el=$('#toast');el.textContent=t;el.classList.add('show');clearTimeout(toastT);toastT=setTimeout(function(){el.classList.remove('show');},3200);}
+function say(t){
+  try{if(window.speechSynthesis){speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(t);u.rate=.9;u.lang='en-IN';speechSynthesis.speak(u);}}catch(e){}
+  toast('🔈 '+t);
+}
+function hello(){var h=new Date().getHours();return h<12?'Good morning':h<17?'Good afternoon':'Good evening';}
+function back(){return '<a class="btn ghost" href="#home" id="back-home">← Home</a>';}
+
+/* ---------- elder views ---------- */
+function vHome(){
+  var it=items(), done=it.filter(function(s){return s.st==='done';}).length, nx=it.find(function(s){return s.st==='next';});
+  var h=new Date().getHours();
+  var leaves=it.map(function(s){return '<span class="'+(s.st==='done'?'':'off')+'" aria-hidden="true">🍃</span>';}).join('');
+  var fam=S.family.slice(0,6).map(function(f){return '<a href="#family" id="mini-'+f.id+'"><span class="photo h-'+f.hue+'" aria-hidden="true">'+f.face+'</span><b>'+esc(f.name)+'</b><small>'+esc(f.relation)+'</small></a>';}).join('');
+  var list=it.filter(function(s){return s.st!=='next';}).map(function(s){return '<div class="row">'+badge(s.kind)+'<span class="grow"><span class="t">'+esc(s.title)+'</span><span class="d">'+fmtTime(s.time)+'</span></span>'+chip(s.st)+'</div>';}).join('');
+  return ''+
+  '<section class="hero rise"><div class="inner">'+
+    '<div style="display:flex;gap:18px;align-items:center;min-width:0"><span class="sun" aria-hidden="true">'+(h>=17?'🌙':'☀️')+'</span>'+
+    '<div><p class="date">'+new Date().toLocaleDateString('en-IN',{weekday:'long',day:'numeric',month:'long'})+'</p><h1 class="h1">'+hello()+', '+NAME+'</h1></div></div>'+
+    '<div class="actions" style="align-items:center"><span class="leaves">'+leaves+' '+done+' of '+it.length+' today</span>'+
+    '<button class="btn white" type="button" data-act="listen" id="listen-btn">🔈 Listen</button></div>'+
+  '</div></section>'+
+  '<nav class="tiles" aria-label="What would you like to do?">'+
+    '<a class="tile t-play rise" href="#play" id="tile-play"><span class="ic" aria-hidden="true">🧩</span><b>Play</b><span class="h">A gentle game</span></a>'+
+    '<a class="tile t-fam rise" href="#family" id="tile-family"><span class="ic" aria-hidden="true">👪</span><b>My family</b><span class="h">Photos and voices</span></a>'+
+    '<a class="tile t-rem rise" href="#reminders" id="tile-reminders"><span class="ic" aria-hidden="true">🔔</span><b>Reminders</b><span class="h">Medicine, water, meals</span></a>'+
+    '<a class="tile t-sos rise" href="#sos" id="tile-sos"><span class="ic" aria-hidden="true">📞</span><b>Call for help</b><span class="h">One touch SOS</span></a>'+
+  '</nav>'+
+  '<div class="split">'+
+    '<section class="card"><div class="shead"><h2 class="h2">Today</h2><a href="#reminders" id="see-all">See all →</a></div>'+
+      (nx?'<div class="nextcard">'+badge(nx.kind,true)+'<div class="grow" style="min-width:0;flex:1"><p class="eyebrow">Next · '+fmtTime(nx.time)+'</p><div class="t">'+esc(nx.title)+'</div><div class="muted">'+esc(nx.detail)+'</div></div></div>':'<div class="nextcard"><span class="badge lg k-walk" aria-hidden="true">🌳</span><div class="t">All done for today. Well done!</div></div>')+
+      list+'</section>'+
+    '<section class="card"><div class="shead"><h2 class="h2">My family</h2><a href="#family" id="open-family">Open →</a></div><div class="mini">'+fam+'</div></section>'+
+  '</div>';
+}
+function vPlay(){
+  return '<div class="phead"><h1 class="h1">Let’s play</h1>'+back()+'</div>'+
+  '<p class="muted" style="margin-top:-6px">No scores here. Take your time. Every game ends on a happy note.</p>'+
+  '<div class="games">'+
+    '<a class="game rise" href="#memory" id="game-memory"><span class="ic" aria-hidden="true">🍵</span><b>Memory Match</b><span class="muted">Find the cards that match</span></a>'+
+    '<a class="game rise" href="#who" id="game-who"><span class="ic" aria-hidden="true">👩</span><b>Who is this?</b><span class="muted">Your family, one by one</span></a>'+
+    '<div class="game off"><span class="ic" aria-hidden="true">🌅</span><b>My Day</b><span class="muted">Put the day in order</span><span class="chip">In the full app</span></div>'+
+    '<div class="game off"><span class="ic" aria-hidden="true">🐓</span><b>Sounds of Home</b><span class="muted">Rooster, rain, temple bell</span><span class="chip">In the full app</span></div>'+
+  '</div>';
+}
+function newMemory(){
+  var pool=[{s:'🍵',n:'tea'},{s:'🐘',n:'elephant'},{s:'🌺',n:'hibiscus'},{s:'🌾',n:'paddy'}];
+  MG={cards:shuffle(pool.concat(pool)).map(function(c,i){return {id:i,s:c.s,n:c.n,up:false,done:false};}),open:[],misses:0,attempts:0,hints:0,lock:false,hint:[],msg:'Find two cards that match.',won:false,t:performance.now(),times:[]};
+}
+function vMemory(){
+  if(!MG)newMemory();
+  if(MG.won)return winView('🌳','You matched them all!','Wonderful. The tea, the elephant, the hibiscus and the paddy are all together.','mem-again');
+  var grid=MG.cards.map(function(c){
+    var cls='mcard'+(c.up||c.done?' up':'')+(c.done?' done':'')+(MG.hint.indexOf(c.id)>=0?' hint':'');
+    var label=c.done?'Matched '+c.n:c.up?c.n:'Hidden card '+(c.id+1);
+    return '<button type="button" class="'+cls+'" data-act="mcard" data-id="'+c.id+'" id="mc-'+c.id+'" aria-label="'+label+'">'+(c.up||c.done?c.s:'❀')+'</button>';
+  }).join('');
+  return '<div class="phead"><h1 class="h1">Memory Match</h1>'+back()+'</div>'+
+    '<p class="msg" aria-live="polite">'+esc(MG.msg)+'</p><div class="mgrid">'+grid+'</div>';
+}
+function mcard(id){
+  var c=MG.cards[+id];if(!c||MG.lock||c.up||c.done)return;
+  c.up=true;MG.open.push(c.id);MG.hint=[];
+  if(MG.open.length===2){
+    MG.attempts++;
+    var a=MG.cards[MG.open[0]],b=MG.cards[MG.open[1]];
+    if(a.s===b.s){
+      a.done=b.done=true;MG.open=[];MG.misses=0;
+      var n=performance.now();MG.times.push(n-MG.t);MG.t=n;
+      MG.msg='Yes! Two '+a.n+' cards.';
+      if(MG.cards.every(function(x){return x.done;})){
+        MG.won=true;
+        record('memory',Math.min(1,4/MG.attempts),mean(MG.times),MG.hints);
+      }
+    }else{
+      MG.lock=true;MG.misses++;MG.msg='Almost! Let’s look again.';
+      setTimeout(function(){
+        a.up=b.up=false;MG.open=[];MG.lock=false;
+        if(MG.misses>=2){
+          var first=MG.cards.find(function(x){return !x.done;});
+          MG.hint=MG.cards.filter(function(x){return !x.done&&x.s===first.s;}).map(function(x){return x.id;});
+          MG.hints++;MG.misses=0;MG.msg='Here’s a little help: the glowing cards match.';
+        }else MG.msg='Find two cards that match.';
+        if(route()==='memory')render();
+      },1000);
+    }
+  }
+  render();
+}
+function newWho(){
+  var fam=S.family.slice(0,4);
+  WG={i:0,tried:[],missed:false,first:0,hints:0,t:performance.now(),times:[],won:false,msg:'Who is this?',
+    steps:fam.map(function(p){
+      var others=shuffle(S.family.filter(function(f){return f.id!==p.id;})).slice(0,2).map(function(f){return f.name;});
+      return {p:p,choices:shuffle([p.name].concat(others)),hint:'This is your '+p.relation.toLowerCase()+(p.place==='Home'?', who lives with you.':', from '+p.place+'.')};
+    })};
+}
+function vWho(){
+  if(!WG)newWho();
+  if(WG.won)return winView('🌼','You know your family so well!','Rina, Bikash, Mainu and Hiren will be so happy to hear it.','who-again');
+  var st=WG.steps[WG.i];
+  var ch=st.choices.map(function(n,k){var t=WG.tried.indexOf(n)>=0;return '<button type="button" class="btn ghost'+(t?' tried':'')+'" data-act="who" data-id="'+esc(n)+'" id="who-'+k+'">'+esc(n)+'</button>';}).join('');
+  return '<div class="phead"><h1 class="h1">Who is this?</h1>'+back()+'</div>'+
+    '<div class="photo whophoto h-'+st.p.hue+' rise" aria-hidden="true">'+st.p.face+'</div>'+
+    '<p class="msg" aria-live="polite">'+esc(WG.msg)+'</p><div class="choices">'+ch+'</div>';
+}
+function who(name){
+  var st=WG.steps[WG.i];if(!st)return;
+  if(name!==st.p.name){
+    if(WG.tried.indexOf(name)<0)WG.tried.push(name);
+    WG.missed=true;WG.hints++;WG.msg=st.hint;render();return;
+  }
+  if(!WG.missed)WG.first++;
+  var n=performance.now();WG.times.push(n-WG.t);WG.t=n;
+  WG.missed=false;WG.tried=[];WG.i++;
+  WG.msg='Yes, that’s '+st.p.name+'! Who is this?';
+  if(WG.i>=WG.steps.length){WG.won=true;record('who',WG.first/WG.steps.length,mean(WG.times),WG.hints);}
+  render();
+}
+function winView(big,title,body,again){
+  return '<div class="card win rise"><div class="big" aria-hidden="true">'+big+'</div><h1 class="h1" style="margin-top:14px">'+title+'</h1><p class="muted">'+body+'</p>'+
+  '<div class="actions"><button class="btn" type="button" data-act="'+again+'" id="play-again">Play again</button><a class="btn ghost" href="#play" id="more-games">More games</a><a class="btn ghost" href="#home" id="win-home">Home</a></div></div>';
+}
+function record(gameId,acc,rt,hints){
+  S.sessions.push({id:'s'+Date.now(),gameId:gameId,accuracy:Math.max(0,Math.min(1,acc)),responseTimeMs:Math.round(rt),hintsUsed:hints,rounds:1,playedAt:Date.now()});
+  save();
+}
+function vFamily(){
+  var cards=S.family.map(function(f){return '<article class="card rise"><div class="photo h-'+f.hue+'" aria-hidden="true">'+f.face+'</div>'+
+    '<div><div class="h2">'+esc(f.name)+'</div><div class="muted">'+esc(f.relation)+' · '+esc(f.place)+'</div></div>'+
+    '<p class="quote">“'+esc(f.memory)+'”</p>'+
+    '<button class="btn soft" type="button" data-act="say" data-text="'+esc(f.memory)+'" id="hear-'+f.id+'">🔈 Hear '+esc(f.name)+'</button></article>';}).join('');
+  return '<div class="phead"><h1 class="h1">My family</h1>'+back()+'</div><div class="fam">'+cards+'</div>'+
+    '<p class="muted" style="font-size:15px;margin-top:16px">In the app these are real family photos and recorded voices. Here a device voice reads the memory.</p>';
+}
+function vReminders(){
+  var it=items(), nx=it.find(function(s){return s.st==='next';});
+  var rows=it.map(function(s){
+    var btns=s.st==='done'?'':'<button class="btn small" type="button" data-act="done" data-id="'+s.id+'" id="done-'+s.id+'">Done</button>';
+    return '<div class="row">'+badge(s.kind)+'<span class="grow"><span class="t">'+esc(s.title)+'</span><span class="d">'+fmtTime(s.time)+' · '+esc(s.detail)+'</span></span>'+chip(s.st)+
+      '<button class="btn small ghost" type="button" data-act="say" data-text="'+esc(s.voice+' says: '+s.title+'. '+s.detail+'.')+'" id="hear-'+s.id+'" aria-label="Hear '+esc(s.title)+'">🔈</button>'+btns+'</div>';
+  }).join('');
+  return '<div class="phead"><h1 class="h1">Reminders</h1>'+back()+'</div>'+
+  (nx?'<section class="nextcard rise">'+badge(nx.kind,true)+'<div style="flex:1;min-width:200px"><p class="eyebrow">Next · '+fmtTime(nx.time)+'</p><div class="t">'+esc(nx.title)+'</div><div class="muted">'+esc(nx.detail)+' · in '+esc(nx.voice)+'’s voice</div></div>'+
+    '<div class="actions"><button class="btn" type="button" data-act="done" data-id="'+nx.id+'" id="next-done">✓ Done</button><button class="btn ghost" type="button" data-act="later" data-id="'+nx.id+'" id="next-later">Later</button></div></section>'
+   :'<section class="nextcard"><span class="badge lg k-walk" aria-hidden="true">🌳</span><div class="t">All done for today. Well done!</div></section>')+
+  '<section class="card" style="margin-top:16px">'+rows+'</section>';
+}
+function vSos(){
+  var body;
+  if(sosState==='ask')body='<h1 class="h1">Call for help?</h1><p class="muted">Rina and your health worker will be told.</p>'+
+    '<div class="actions" style="justify-content:center;margin-top:24px"><button class="btn sos" type="button" data-act="sos-yes" id="sos-yes">Yes, call now</button><button class="btn ghost" type="button" data-act="sos-no" id="sos-no">No, I am fine</button></div>';
+  else if(sosState==='sent')body='<div style="font-size:80px" aria-hidden="true">💚</div><h1 class="h1">Help is coming</h1><p class="muted">Rina has been told. Stay where you are, '+NAME+'. You are safe.</p>'+
+    '<p class="note" style="max-width:520px;margin:16px auto">Demo only: nothing was sent. The caregiver view now shows this SOS.</p>'+
+    '<div class="actions" style="justify-content:center"><a class="btn" href="#home" id="sos-home" data-act="sos-done">Back home</a></div>';
+  else body='<h1 class="h1">Need help?</h1><p class="muted">Touch the big button.</p><button class="sosbig" type="button" data-act="sos-ask" id="sos-big">SOS</button>';
+  return '<div class="phead"><span></span>'+back()+'</div><section class="card soswrap rise">'+body+'</section>';
+}
+
+/* ---------- caregiver views ---------- */
+function careTabs(cur){
+  var n=openAlerts().length;
+  var t=[['care','Overview'],['schedule','Schedule'],['alerts','Alerts']];
+  return '<nav class="tabs" aria-label="Caregiver sections">'+t.map(function(x){return '<a href="#'+x[0]+'" id="tab-'+x[0]+'"'+(x[0]===cur?' aria-current="page"':'')+'>'+x[1]+(x[0]==='alerts'&&n?'<span class="n">'+n+'</span>':'')+'</a>';}).join('')+'</nav>';
+}
+function chart(){
+  var ss=S.sessions.slice().sort(function(a,b){return a.playedAt-b.playedAt;}).slice(-20), bl=baseline();
+  if(!bl)return '<p class="muted">The usual range appears after 5 sessions.</p>';
+  var W=640,H=230,L=42,R=14,T=14,B=30,y0=.5,y1=1;
+  var y=function(v){v=Math.max(y0,Math.min(y1,v));return T+(H-T-B)*(1-(v-y0)/(y1-y0));};
+  var x=function(i){return L+(W-L-R)*(ss.length===1?.5:i/(ss.length-1));};
+  var g=[.5,.75,1].map(function(v){return '<line class="grid" x1="'+L+'" x2="'+(W-R)+'" y1="'+y(v)+'" y2="'+y(v)+'"/><text class="lbl" x="'+(L-8)+'" y="'+(y(v)+4)+'" text-anchor="end">'+pct(v)+'</text>';}).join('');
+  var band='<rect class="band" x="'+L+'" width="'+(W-L-R)+'" y="'+y(bl.hi)+'" height="'+(y(bl.lo)-y(bl.hi))+'" rx="6"/>';
+  var line='<polyline class="line" points="'+ss.map(function(s,i){return x(i).toFixed(1)+','+y(s.accuracy).toFixed(1);}).join(' ')+'"/>';
+  var dots=ss.map(function(s,i){var out=s.accuracy<bl.lo||s.accuracy>bl.hi;return '<circle class="dot'+(out?' out':'')+'" cx="'+x(i).toFixed(1)+'" cy="'+y(s.accuracy).toFixed(1)+'" r="5"><title>'+GAMES[s.gameId]+' · '+shortDate(s.playedAt)+' · '+pct(s.accuracy)+'</title></circle>';}).join('');
+  var lbl='<text class="lbl" x="'+L+'" y="'+(H-8)+'">'+shortDate(ss[0].playedAt)+'</text><text class="lbl" x="'+(W-R)+'" y="'+(H-8)+'" text-anchor="end">'+shortDate(ss[ss.length-1].playedAt)+'</text>';
+  var outs=ss.slice(-3).filter(function(s){return s.accuracy<bl.lo;}).length;
+  return '<div class="chart"><svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="First-try accuracy for the last '+ss.length+' game sessions. Usual range '+pct(bl.lo)+' to '+pct(bl.hi)+'. '+outs+' of the last 3 are below it.">'+band+g+line+dots+lbl+'</svg>'+
+    '<div class="legend"><span><i style="background:var(--ind-soft);border:1px solid var(--ind)"></i>Her usual range (first 10 sessions)</span><span><i style="background:var(--amb)"></i>Outside her usual range</span></div></div>';
+}
+function vCare(){
+  var it=items(), done=it.filter(function(s){return s.st==='done';}).length, bl=baseline();
+  var week=S.sessions.filter(function(s){return Date.now()-s.playedAt<7*DAY;}).length, oa=openAlerts();
+  var recent=S.sessions.slice().sort(function(a,b){return b.playedAt-a.playedAt;}).slice(0,5).map(function(s){
+    return '<div class="row"><span class="badge k-meal" aria-hidden="true">🧩</span><span class="grow"><span class="t">'+GAMES[s.gameId]+'</span><span class="d">'+ago(s.playedAt)+' · '+(s.responseTimeMs/1000).toFixed(1)+' s per answer · '+s.hintsUsed+' hint'+(s.hintsUsed===1?'':'s')+'</span></span><span class="chip'+(bl&&s.accuracy<bl.lo?' c-watch':' c-stable')+'">'+pct(s.accuracy)+'</span></div>';
+  }).join('');
+  var al=oa.slice(0,3).map(alertRow).join('')||'<p class="muted">Nothing needs you right now.</p>';
+  return '<div class="phead" style="margin-bottom:0"><div><p class="eyebrow">Caring for '+NAME+' Devi · 76 · example</p><h1 class="h1">Overview</h1></div><span class="chip c-example">Example data</span></div>'+careTabs('care')+
+  '<div class="stack" style="margin-top:20px">'+
+  '<div class="kpis">'+
+    '<div class="card kpi"><p class="eyebrow">Reminders today</p><div class="v">'+done+' / '+it.length+'</div><div class="s">done so far</div></div>'+
+    '<div class="card kpi"><p class="eyebrow">Games this week</p><div class="v">'+week+'</div><div class="s">sessions played</div></div>'+
+    '<div class="card kpi"><p class="eyebrow">Open alerts</p><div class="v" style="color:'+(oa.length?'var(--amb-ink)':'var(--tea-ink)')+'">'+oa.length+'</div><div class="s">'+(oa.length?'need a look':'all clear')+'</div></div>'+
+    '<div class="card kpi"><p class="eyebrow">Usual range</p><div class="v">'+(bl?Math.round(bl.lo*100)+'–'+pct(bl.hi):'—')+'</div><div class="s">first-try accuracy</div></div>'+
+  '</div>'+
+  '<section class="card"><div class="shead"><h2 class="h2">Compared with her own baseline</h2></div>'+chart()+
+    '<p class="note" style="margin:14px 0 0">OHARA compares '+NAME+' only with herself, never with others. Difficulty adapts so most answers succeed (target about 78%). Scores appear only here, never on her screen.</p></section>'+
+  '<div class="split"><section class="card"><div class="shead"><h2 class="h2">Recent games</h2></div>'+recent+'</section>'+
+  '<section class="card"><div class="shead"><h2 class="h2">Needs you</h2><a href="#alerts" id="all-alerts">All alerts →</a></div>'+al+'</section></div>'+
+  '</div>';
+}
+function alertRow(a){
+  var lv={urgent:'Urgent',watch:'Watch',info:'Info'}[a.level];
+  return '<div class="row" style="align-items:flex-start"><span class="grow"><span class="t">'+esc(a.title)+'</span><span class="d">'+esc(a.detail)+'</span><span class="d">'+ago(a.time)+'</span></span>'+
+   '<span style="display:flex;flex-direction:column;gap:8px;align-items:flex-end"><span class="chip c-'+a.level+'">'+lv+'</span>'+
+   (a.ack?'<span class="chip">Seen</span>':'<button class="btn small" type="button" data-act="ack" data-id="'+a.id+'" id="ack-'+a.id+'">Mark seen</button>')+'</span></div>';
+}
+function vAlerts(){
+  var list=S.alerts.slice().sort(function(a,b){return (a.ack-b.ack)||(b.time-a.time);}).map(alertRow).join('');
+  return '<div class="phead" style="margin-bottom:0"><div><p class="eyebrow">Caring for '+NAME+' Devi · example</p><h1 class="h1">Alerts</h1></div></div>'+careTabs('alerts')+
+    '<section class="card" style="margin-top:20px">'+(list||'<p class="muted">No alerts yet.</p>')+'</section>';
+}
+function vSchedule(){
+  var rows=items().map(function(s){return '<div class="row">'+badge(s.kind)+'<span class="grow"><span class="t">'+fmtTime(s.time)+' · '+esc(s.title)+'</span><span class="d">'+esc(s.detail||KIND[s.kind].l)+' · voice: '+esc(s.voice)+'</span></span>'+chip(s.st)+
+    '<button class="btn small ghost" type="button" data-act="del-rem" data-id="'+s.id+'" id="del-'+s.id+'" aria-label="Remove '+esc(s.title)+'">Remove</button></div>';}).join('');
+  var voices=S.family.map(function(f){return '<option>'+esc(f.name)+'</option>';}).join('');
+  return '<div class="phead" style="margin-bottom:0"><div><p class="eyebrow">Caring for '+NAME+' Devi · example</p><h1 class="h1">Schedule</h1></div></div>'+careTabs('schedule')+
+  '<div class="stack" style="margin-top:20px"><section class="card"><div class="shead"><h2 class="h2">Add a reminder</h2></div>'+
+    '<div class="form">'+
+      '<label class="field">Time<input type="time" id="rem-time" value="18:00"></label>'+
+      '<label class="field" style="grid-column:span 2">What<input type="text" id="rem-title" placeholder="e.g. Evening tea" maxlength="60"></label>'+
+      '<label class="field">Kind<select id="rem-kind"><option value="medicine">Medicine</option><option value="water">Water</option><option value="meal">Meal</option><option value="walk">Walk</option></select></label>'+
+      '<label class="field">Voice<select id="rem-voice">'+voices+'</select></label>'+
+      '<button class="btn" type="button" data-act="add-rem" id="add-rem">Add</button>'+
+    '</div><p class="err" id="rem-err" aria-live="polite">'+esc(formErr)+'</p></section>'+
+  '<section class="card"><div class="shead"><h2 class="h2">Today</h2><span class="muted" style="font-size:14px">'+S.schedule.length+' reminders</span></div>'+(rows||'<p class="muted">No reminders yet.</p>')+'</section></div>';
+}
+
+/* ---------- health worker ---------- */
+function liveP1(){
+  var oa=openAlerts(), it=items(), done=it.filter(function(s){return s.st==='done';}).length;
+  var st=oa.some(function(a){return a.level==='urgent';})?'needs':oa.some(function(a){return a.level==='watch';})?'watch':'stable';
+  var tr=S.sessions.slice().sort(function(a,b){return a.playedAt-b.playedAt;}).slice(-7).map(function(s){return Math.round(s.accuracy*100);});
+  return {id:'p1',name:NAME+' Devi',age:76,village:'Example village E, Kamrup',status:st,adh:it.length?Math.round(done/it.length*100):100,last:'Today',trend:tr,
+    note:oa.length?oa[0].title+'. '+oa[0].detail:'Steady today. Reminders on track.',live:true};
+}
+function spark(tr){
+  var mn=Math.min.apply(null,tr)-3,mx=Math.max.apply(null,tr)+3;
+  var pts=tr.map(function(v,i){return (i/(tr.length-1)*86+2).toFixed(1)+','+(30-(v-mn)/(mx-mn)*28).toFixed(1);}).join(' ');
+  return '<svg class="spark" viewBox="0 0 90 32" aria-hidden="true"><polyline points="'+pts+'"/></svg>';
+}
+var STL={needs:'Needs a visit',watch:'Watch',stable:'Stable'};
+function vWorker(){
+  var all=[liveP1()].concat(S.patients), order={needs:0,watch:1,stable:2};
+  all.sort(function(a,b){return order[a.status]-order[b.status];});
+  var counts={all:all.length,needs:0,watch:0,stable:0};all.forEach(function(p){counts[p.status]++;});
+  var shown=all.filter(function(p){return hwFilter==='all'||p.status===hwFilter;});
+  var f=[['all','All'],['needs','Needs a visit'],['watch','Watch'],['stable','Stable']].map(function(x){return '<button type="button" data-act="hw-filter" data-id="'+x[0]+'" id="f-'+x[0]+'" aria-pressed="'+(hwFilter===x[0])+'">'+x[1]+' · '+counts[x[0]]+'</button>';}).join('');
+  var rows=shown.map(function(p){
+    var open=hwOpen===p.id;
+    return '<div class="pt"><button type="button" data-act="hw-open" data-id="'+p.id+'" id="pt-'+p.id+'" aria-expanded="'+open+'">'+
+      '<span class="avatar" aria-hidden="true">'+esc(p.name[0])+'</span><span class="grow" style="flex:1;min-width:0"><span class="t" style="display:block;font-weight:800">'+esc(p.name)+(p.live?' <span class="chip c-example">Live demo</span>':'')+'</span><span class="d" style="display:block;color:var(--muted);font-size:14px">'+p.age+' · '+esc(p.village)+'</span></span>'+
+      spark(p.trend)+'<span class="chip c-'+p.status+'">'+STL[p.status]+'</span></button>'+
+      (open?'<div class="ptd"><div class="kpis" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,140px),1fr))"><div><p class="eyebrow">Reminders</p><b>'+p.adh+'% done</b></div><div><p class="eyebrow">Last game</p><b>'+esc(p.last)+'</b></div><div><p class="eyebrow">Recent accuracy</p><b>'+p.trend[p.trend.length-1]+'%</b></div></div>'+
+        '<p class="note" style="margin:0">'+esc(p.note)+'</p><div class="actions">'+(p.status==='stable'?'<span class="chip c-stable">No visit needed</span>':'<button class="btn small" type="button" data-act="hw-visit" data-id="'+p.id+'" id="visit-'+p.id+'">Mark visited</button>')+'</div></div>':'')+
+    '</div>';
+  }).join('');
+  return '<div class="phead"><div><p class="eyebrow">ASHA worker · example block, Assam</p><h1 class="h1">My elders</h1></div><span class="chip c-example">Example data</span></div>'+
+    '<div class="filters" role="group" aria-label="Filter by status">'+f+'</div>'+
+    '<section class="card">'+(rows||'<p class="muted">No one in this group.</p>')+'</section>'+
+    '<p class="muted" style="font-size:14px;margin-top:12px">Sorted so the people who need a visit come first. Lines show each person’s last 7 game sessions, against their own history only.</p>';
+}
+
+/* ---------- routing and actions ---------- */
+var ROUTES={home:['patient',vHome],play:['patient',vPlay],memory:['patient',vMemory],who:['patient',vWho],family:['patient',vFamily],reminders:['patient',vReminders],sos:['patient',vSos],
+  care:['care',vCare],schedule:['care',vSchedule],alerts:['care',vAlerts],worker:['worker',vWorker]};
+function route(){var r=(location.hash||'#home').slice(1);return ROUTES[r]?r:'home';}
+var lastRoute=null;
+function render(){
+  var name=route(), r=ROUTES[name];
+  document.body.dataset.mode=r[0];
+  document.querySelectorAll('.modes a').forEach(function(a){if(a.dataset.mode===r[0])a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+  var fid=document.activeElement&&document.activeElement.id;
+  $('#main').innerHTML=r[1]();
+  if(lastRoute!==null&&name!==lastRoute){window.scrollTo(0,0);var h=$('#main h1');if(h){h.setAttribute('tabindex','-1');h.focus({preventScroll:true});}}
+  else if(fid){var el=document.getElementById(fid);if(el)el.focus({preventScroll:true});}
+  lastRoute=name;
+}
+function setStatus(id,st){
+  var s=S.schedule.find(function(x){return x.id===id;});if(!s)return;
+  s.status=st;
+  if(st==='done'){S.alerts.unshift({id:'a'+Date.now(),level:'info',title:s.title+' done',detail:'Marked done at '+fmtTime(nowHM())+'.',time:Date.now(),ack:true});toast('Well done! A new leaf for today 🍃');}
+  else toast('Okay. I will remind you again in 10 minutes.');
+  save();render();
+}
+var ACTS={
+  listen:function(){var it=items(),d=it.filter(function(s){return s.st==='done';}).length,nx=it.find(function(s){return s.st==='next';});
+    say(hello()+', '+NAME+'. '+d+' of '+it.length+' things done today. '+(nx?'Next is '+nx.title+' at '+fmtTime(nx.time)+'.':'Everything is done. Well done!'));},
+  say:function(_,b){say(b.dataset.text);},
+  done:function(id){setStatus(id,'done');},
+  later:function(id){setStatus(id,'snoozed');},
+  mcard:mcard,
+  'mem-again':function(){newMemory();render();},
+  who:who,
+  'who-again':function(){newWho();render();},
+  'sos-ask':function(){sosState='ask';render();},
+  'sos-no':function(){sosState='';toast('Okay. Help is one touch away.');location.hash='#home';},
+  'sos-yes':function(){sosState='sent';S.alerts.unshift({id:'a'+Date.now(),level:'urgent',title:'SOS pressed',detail:NAME+' asked for help from her home screen at '+fmtTime(nowHM())+'. (Demo: nothing was sent.)',time:Date.now(),ack:false});save();render();},
+  'sos-done':function(){sosState='';},
+  ack:function(id){var a=S.alerts.find(function(x){return x.id===id;});if(a){a.ack=true;save();render();toast('Marked as seen');}},
+  'add-rem':function(){
+    var t=$('#rem-title').value.trim(), tm=$('#rem-time').value;
+    if(!t||!tm){formErr=!t?'Please say what the reminder is for.':'Please pick a time.';render();return;}
+    formErr='';
+    S.schedule.push({id:'r'+Date.now(),time:tm,title:t,detail:'',kind:$('#rem-kind').value,voice:$('#rem-voice').value,status:'pending'});
+    save();render();toast('Reminder added for '+fmtTime(tm));
+  },
+  'del-rem':function(id){S.schedule=S.schedule.filter(function(x){return x.id!==id;});save();render();toast('Reminder removed');var a=$('#add-rem');if(a)a.focus();},
+  'hw-filter':function(id){hwFilter=id;render();},
+  'hw-open':function(id){hwOpen=hwOpen===id?null:id;render();},
+  'hw-visit':function(id){
+    if(id==='p1'){openAlerts().forEach(function(a){a.ack=true;});}
+    else{var p=S.patients.find(function(x){return x.id===id;});if(p){p.status='stable';p.note='Visited today. '+p.note;}}
+    save();render();toast('Visit recorded');
+  },
+  theme:function(){
+    var cur=document.documentElement.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+    var nx=cur==='dark'?'light':'dark';document.documentElement.dataset.theme=nx;
+    try{localStorage.setItem('ohara-theme',nx);}catch(e){}
+  },
+  reset:function(){S=seed();MG=WG=null;sosState='';hwFilter='all';hwOpen=null;formErr='';save();render();toast('Example data reset');}
+};
+document.addEventListener('click',function(e){
+  var b=e.target.closest('[data-act]');if(!b)return;
+  var f=ACTS[b.dataset.act];if(f)f(b.dataset.id,b);
+});
+document.addEventListener('keydown',function(e){if(e.key==='Enter'&&e.target&&e.target.id==='rem-title')ACTS['add-rem']();});
+window.addEventListener('hashchange',function(){if(route()!=='sos')sosState=sosState==='sent'?'':sosState==='ask'?'':sosState;render();});
+try{var th=localStorage.getItem('ohara-theme');if(th==='dark'||th==='light')document.documentElement.dataset.theme=th;}catch(e){}
+render();
+})();
+</script>

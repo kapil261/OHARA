@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { DetailedAnalysisButton } from '../analysis/AnalysisDashboard';
 import { Link, useNavigate } from 'react-router-dom';
 import { Avatar, Icon, Page, PageHeader, Section } from '../../components/ui';
 import { errorMessage } from '../../lib/api';
@@ -110,7 +111,8 @@ export const CaregiverOverview = () => {
       </div>
 
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
-        <Section className="xl:col-span-2" delay={200} title="This week" action={<span className="chip bg-ohara-sunken text-ohara-muted">Compared with {who}'s own usual</span>}>
+        <Section className="xl:col-span-2" delay={200} title="This week" action={<DetailedAnalysisButton to="/caregiver/analysis" />}>
+          <p className="-mt-2 mb-3 text-sm text-ohara-muted">Compared with {who}'s own usual.</p>
           <ActivityChart />
         </Section>
         <Section
@@ -352,7 +354,7 @@ const MemberCard = ({ m, canManage, isMe, onMsg }: { m: TeamMember; canManage: b
     setError(null);
     try {
       await removeMember(m.id);
-      if (isMe) navigate('/', { replace: true });
+      if (isMe) navigate('/login', { replace: true });
       else onMsg(`${m.name} was removed`);
     } catch (e) {
       setError(errorMessage(e));

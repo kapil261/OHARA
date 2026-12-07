@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import { gameTone } from '../../lib/voice';
+import { praise, tryAgain } from './feedback';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { Door, FamilyPhoto, FullPageLoader, Icon } from '../../components/ui';
 import { playSound, type SoundId } from '../../lib/sounds';
@@ -290,6 +292,8 @@ const MemoryMatch = ({ onAgain }: { onAgain: () => void }) => {
     if (nowOpen.length < 2) return;
     const [a, b] = nowOpen.map((k) => cards.find((x) => x.key === k)!);
     if (a.pic === b.pic) {
+      gameTone('right');
+      praise();
       session.current.correct();
       misses.current = 0;
       setHint(null);
@@ -309,6 +313,9 @@ const MemoryMatch = ({ onAgain }: { onAgain: () => void }) => {
     } else {
       session.current.miss();
       misses.current++;
+      gameTone('gentle');
+      // The glow hint below speaks its own line; otherwise a kind "try again".
+      if (misses.current < 2) tryAgain();
       window.setTimeout(() => setOpen([]), 1100);
       if (misses.current >= 2) {
         // Gentle hint: light up one pair that hasn't been found yet.

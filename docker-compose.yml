@@ -69,6 +69,10 @@ services:
       SMTP_USER: ${SMTP_USER:-}
       SMTP_PASS: ${SMTP_PASS:-}
       MAIL_FROM: ${MAIL_FROM:-OHARA <no-reply@example.com>}
+      TEAM_EMAILS: ${TEAM_EMAILS:-}
+      CONTACT_EMAIL: ${CONTACT_EMAIL:-}
+      # Team admins created by `npm run db:seed` (comma-separated)
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
       CLOUDINARY_CLOUD_NAME: ${CLOUDINARY_CLOUD_NAME:-}
       CLOUDINARY_API_KEY: ${CLOUDINARY_API_KEY:-}
       CLOUDINARY_API_SECRET: ${CLOUDINARY_API_SECRET:-}

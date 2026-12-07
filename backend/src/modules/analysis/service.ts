@@ -1,5 +1,5 @@
 import { env } from '../../config/env.js';
-import { mlAnalysis } from '../../integrations/mlClient.js';
+import { mlAnalysis, mlAnalysisDashboard } from '../../integrations/mlClient.js';
 import { prisma } from '../../lib/prisma.js';
 import { notFound } from '../../utils/errors.js';
 import { addDays, localDate } from '../../utils/time.js';
@@ -18,8 +18,11 @@ const hhmmToMinute = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(
  * full care analysis. When the AI service is unavailable, returns `available: false` with the
  * inactivity status that the backend can still work out on its own.
  */
-export async function analysisFor(patientId: string, range: AnalysisRange = 7, now = new Date()) {
-  const patient = await prisma.patient.findUnique({ where: { id: patientId }, select: { displayName: true, timezone: true } });
+export async function analysisFor(patientId: string, range: AnalysisRange = 7, now = new Date(), kind: 'summary' | 'dashboard' = 'summary') {
+  const patient = await prisma.patient.findUnique({
+    where: { id: patientId },
+    select: { displayName: true, fullName: true, age: true, place: true, language: true, timezone: true },
+  });
   if (!patient) throw notFound('Patient');
   const tz = patient.timezone;
   const today = localDate(now, tz);
@@ -40,7 +43,7 @@ export async function analysisFor(patientId: string, range: AnalysisRange = 7, n
   const minutesSinceLastActivity = last ? Math.max(0, (now.getTime() - last.getTime()) / 60_000) : null;
   const lastActivity = last ? { at: last.toISOString(), date: localDate(last, tz), time: clock12(last, tz) } : null;
 
-  const ml = await mlAnalysis({
+  const ml = await (kind === 'dashboard' ? mlAnalysisDashboard : mlAnalysis)({
     patientId,
     name: patient.displayName,
     today,
@@ -82,5 +85,6 @@ export async function analysisFor(patientId: string, range: AnalysisRange = 7, n
       reason: 'The AI analysis service is not reachable right now. Weekly progress is still available.',
     };
   }
-  return { available: true as const, ...ml, lastActivity, generatedAt: now.toISOString() };
+  const profile = { displayName: patient.displayName, fullName: patient.fullName, age: patient.age, place: patient.place, language: patient.language };
+  return { available: true as const, ...ml, profile, lastActivity, generatedAt: now.toISOString() };
 }

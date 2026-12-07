@@ -7,6 +7,8 @@ import { healthReport } from './lib/health.js';
 import { requestLogger } from './lib/logger.js';
 import { notFoundHandler, errorHandler } from './middleware/error.js';
 import { apiLimiter } from './middleware/rateLimit.js';
+import { adminRouter } from './modules/admin/routes.js';
+import { sensorsRouter } from './modules/sensors/routes.js';
 import { alertsRouter } from './modules/alerts/routes.js';
 import { authRouter } from './modules/auth/routes.js';
 import { contentRouter } from './modules/content/routes.js';
@@ -61,7 +63,7 @@ export function createApp() {
   app.use('/api', apiLimiter);
   for (const r of [
     authRouter, meRouter, devicesRouter, patientsRouter, remindersRouter, alertsRouter, mediaRouter, familyRouter,
-    gamesRouter, progressRouter, analysisRouter, teamRouter, healthWorkerRouter, syncRouter, pushRouter, voiceRouter, privacyRouter, contentRouter,
+    gamesRouter, progressRouter, analysisRouter, teamRouter, healthWorkerRouter, syncRouter, pushRouter, voiceRouter, privacyRouter, contentRouter, adminRouter, sensorsRouter,
   ]) app.use('/api', r);
 
   app.use(notFoundHandler);

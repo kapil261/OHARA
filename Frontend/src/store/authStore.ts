@@ -6,6 +6,39 @@ import type { MeResponse, Permission, Role } from '../types';
  * A paired elder's phone has no login, so its long-lived device token is kept in localStorage.
  */
 const DEVICE_KEY = 'ohara.deviceToken';
+/** An admin's "Open as" session (another user or a patient). Kept per tab, so the admin's own session is untouched. */
+const OPEN_AS_KEY = 'ohara.openAs';
+
+export type OpenAs = { token: string; name: string; role: string; kind: 'user' | 'patient' };
+
+export const readOpenAs = (): OpenAs | null => {
+  try {
+    const raw = sessionStorage.getItem(OPEN_AS_KEY);
+    return raw ? (JSON.parse(raw) as OpenAs) : null;
+  } catch {
+    return null;
+  }
+};
+
+/** Start viewing as someone else; the page reloads into their home screen. */
+export const startOpenAs = (o: OpenAs, home: string) => {
+  try {
+    sessionStorage.setItem(OPEN_AS_KEY, JSON.stringify(o));
+  } catch {
+    /* storage blocked: nothing to do */
+  }
+  window.location.assign(home);
+};
+
+/** Back to the admin's own session (the refresh cookie still belongs to the admin). */
+export const endOpenAs = () => {
+  try {
+    sessionStorage.removeItem(OPEN_AS_KEY);
+  } catch {
+    /* ignore */
+  }
+  window.location.assign('/admin');
+};
 
 const storedDeviceToken = (): string | null => {
   try {
@@ -17,6 +50,8 @@ const storedDeviceToken = (): string | null => {
 
 interface AuthState {
   token: string | null;
+  /** Set while an admin is viewing as another account. */
+  openAs: OpenAs | null;
   /** True when the token is a paired-device token (the elder's phone). */
   isDevice: boolean;
   role: Role | null;
@@ -33,11 +68,14 @@ interface AuthState {
   clearAuth: () => void;
 }
 
-const initialDevice = storedDeviceToken();
+const initialOpenAs = readOpenAs();
+const initialDevice = initialOpenAs ? null : storedDeviceToken();
 
 export const useAuthStore = create<AuthState>((set, get) => ({
-  token: initialDevice,
-  isDevice: Boolean(initialDevice),
+  token: initialOpenAs?.token ?? initialDevice,
+  openAs: initialOpenAs,
+  // An "Open as patient" session behaves like the elder's phone (no refresh cookie).
+  isDevice: initialOpenAs ? initialOpenAs.kind === 'patient' : Boolean(initialDevice),
   role: null,
   patientId: null,
   actingPatientId: null,

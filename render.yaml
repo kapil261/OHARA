@@ -1,53 +1,105 @@
+# OHARA on Render (Blueprint): everything on Render.
+#
+#   ohara-db        PostgreSQL (paid basic plan: does not expire)
+#   ohara-ai        AI service: care analysis, adaptive difficulty, decline detection AND the open-source
+#                   Assamese / Hindi / English voices (needs ~2 GB RAM -> Standard plan)
+#   ohara-backend   Node.js API, runs migrations on start; paid Starter plan so it never sleeps
+#                   (the 40-minute "not responding" alert and reminder alarms run in the background)
+#   ohara-frontend  React app (static, free), forwards /api to the backend
+#
+# Every feature works exactly as in local Docker. Cheaper demo option (no voices, sleeps when idle): DEPLOY.md.
+#
+# Render > New > Blueprint > pick this repository. Values with `sync: false` are asked for once (secrets).
+# Never commit real secret values. Step-by-step guide: DEPLOY.md
+
+databases:
+  - name: ohara-db
+    plan: basic-256mb
+    region: singapore
+    databaseName: ohara
+    user: ohara
+
 services:
   - type: web
     name: ohara-ai
     runtime: docker
-    plan: free
+    plan: standard
+    region: singapore
     dockerContext: ./ai
+    # Full image with the voice models baked in (2 GB plan). On the free 512 MB plan use ./ai/Dockerfile.render
+    # (same AI, no voices; the app then uses the browser's English / Hindi voices).
     dockerfilePath: ./ai/Dockerfile
     healthCheckPath: /health
     envVars:
       - key: ENVIRONMENT
         value: production
+      # Shared secret between backend and AI service (generated once, copied to the backend below)
       - key: ML_API_KEY
-        sync: false
-      - key: BACKEND_ORIGIN
-        sync: false
+        generateValue: true
 
   - type: web
     name: ohara-backend
     runtime: docker
-    plan: free
-    dockerContext: .
-    dockerfilePath: ./devops-testing/docker/backend.Dockerfile
-    healthCheckPath: /api/health
+    plan: starter
+    region: singapore
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    # Liveness only (does not wait for the database), so a cold start does not fail the deploy.
+    healthCheckPath: /api/health/live
     envVars:
       - key: NODE_ENV
         value: production
+      - key: DEFAULT_TIMEZONE
+        value: Asia/Kolkata
       - key: DATABASE_URL
-        sync: false
+        fromDatabase:
+          name: ohara-db
+          property: connectionString
       - key: DIRECT_URL
-        sync: false
+        fromDatabase:
+          name: ohara-db
+          property: connectionString
       - key: JWT_SECRET
-        sync: false
-      - key: ML_URL
-        sync: false
-      - key: ML_API_KEY
-        sync: false
-      - key: CORS_ORIGINS
-        sync: false
+        generateValue: true
+      # The frontend's public address (change if Render gives it a different one)
       - key: APP_URL
-        sync: false
+        value: https://ohara-frontend.onrender.com
+      - key: CORS_ORIGINS
+        value: https://ohara-frontend.onrender.com
+      # The AI service's public address (change if Render gives it a different one)
+      - key: ML_URL
+        value: https://ohara-ai.onrender.com
+      - key: ML_API_KEY
+        fromService:
+          type: web
+          name: ohara-ai
+          envVarKey: ML_API_KEY
+      # The first sentence in a language loads its voice model; allow a little time.
+      - key: ML_TIMEOUT_MS
+        value: "15000"
+      - key: ML_HEALTH_TIMEOUT_MS
+        value: "5000"
+      # Email (sign-in codes and alerts): Gmail with an app password
       - key: SMTP_HOST
-        sync: false
+        value: smtp.gmail.com
       - key: SMTP_PORT
-        value: "587"
+        value: "465"
+      - key: SMTP_SECURE
+        value: "true"
       - key: SMTP_USER
         sync: false
       - key: SMTP_PASS
         sync: false
       - key: MAIL_FROM
         sync: false
+      # The address behind the "Connect with us" button in emails (not shown in the email)
+      - key: CONTACT_EMAIL
+        sync: false
+      # Elder's phone silent this long in waking hours -> alert the family
+      - key: DEVICE_UNRESPONSIVE_MINUTES
+        value: "40"
+      - key: ENABLE_JOBS
+        value: "true"
 
   - type: web
     name: ohara-frontend
@@ -57,8 +109,17 @@ services:
     staticPublishPath: dist
     envVars:
       - key: NODE_VERSION
-        value: "20"
+        value: "22"
+      # The app calls /api on its own address and Render forwards it to the backend (below),
+      # so sign-in cookies stay first-party.
+      - key: VITE_API_URL
+        value: /api
+    headers:
+      - path: /sw.js
+        name: Cache-Control
+        value: no-cache
     routes:
+      # Change this if Render gives the backend a different address.
       - type: rewrite
         source: /api/*
         destination: https://ohara-backend.onrender.com/api/*

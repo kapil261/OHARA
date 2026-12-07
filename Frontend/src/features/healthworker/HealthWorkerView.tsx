@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Outlet, useOutletContext } from 'react-router-dom';
+import { Link, Outlet, useOutletContext } from 'react-router-dom';
+import { DetailedAnalysisButton } from '../analysis/AnalysisDashboard';
 import { AppShell } from '../../components/AppShell';
 import { Avatar, Icon, Page, PageHeader, Section, Sparkline } from '../../components/ui';
 import { errorMessage } from '../../lib/api';
@@ -99,6 +100,13 @@ export const HealthWorkerPatients = () => {
                         <p className="truncate text-sm text-ohara-muted">
                           {p.age} · {p.village}
                         </p>
+                        <Link
+                          to={`/healthworker/analysis/${p.id}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="text-xs font-semibold text-ohara-ind-ink no-underline hover:underline"
+                        >
+                          See detailed analysis →
+                        </Link>
                       </div>
                     </div>
                   </td>
@@ -181,6 +189,8 @@ const PatientPanel = ({ p }: { p: HwRow }) => {
           <dd className="mt-1 font-bold">{p.caregiver}</dd>
         </div>
       </dl>
+
+      <DetailedAnalysisButton to={`/healthworker/analysis/${p.id}`} className="w-full justify-center" />
 
       <VisitNotes patientId={p.id} />
       {p.caregiverPhone && (

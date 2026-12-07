@@ -20,7 +20,7 @@ const useLive = () => {
 
 // ---------- server features ----------
 
-export type Features = { smtp: boolean; cloudinary: boolean; push: boolean; bhashini: boolean; ml: boolean; sms: boolean };
+export type Features = { smtp: boolean; cloudinary: boolean; push: boolean; bhashini: boolean; ml: boolean; sms: boolean; tts?: boolean };
 
 /** Which integrations the backend has configured (photo upload, SMS...), from GET /health. */
 export function useFeatures(): Features | null {

@@ -5,7 +5,7 @@ import { logger } from '../lib/logger.js';
  * Client for the optional ML service (FastAPI in ai/). Every call returns null when
  * ML_URL is blank, the service is down, or it times out; callers then use local heuristics.
  */
-async function call<T>(path: string, body: unknown): Promise<T | null> {
+async function call<T>(path: string, body: unknown, timeoutMs = env.ML_TIMEOUT_MS): Promise<T | null> {
   if (!features.ml) return null;
   try {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
@@ -18,7 +18,7 @@ async function call<T>(path: string, body: unknown): Promise<T | null> {
       method: 'POST',
       headers,
       body: JSON.stringify(body),
-      signal: AbortSignal.timeout(env.ML_TIMEOUT_MS),
+      signal: AbortSignal.timeout(timeoutMs),
     });
     if (!res.ok) {
       if (res.status === 401) {
@@ -87,3 +87,9 @@ export interface AnalysisIn {
 }
 /** Full care analysis (per game, per ability, routine, inactivity, recommendations). Null when the AI service is unavailable. */
 export const mlAnalysis = (input: AnalysisIn) => call<Record<string, unknown>>('/analysis', input);
+/** The detailed dashboard: the analysis plus day-by-day series, trends, period comparison and risk level. */
+export const mlAnalysisDashboard = (input: AnalysisIn) => call<Record<string, unknown>>('/analysis/dashboard', input);
+
+/** Open-source speech (Meta MMS-TTS in the AI service). The first sentence in a language also loads its model, so allow longer. */
+export const mlTts = (text: string, language: string) =>
+  call<{ audioBase64: string; mimeType: string }>('/tts', { text, language }, 30_000);

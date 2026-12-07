@@ -77,9 +77,42 @@ export default {
           from: { opacity: '0', transform: 'translateY(8px)' },
           to: { opacity: '1', transform: 'translateY(0)' },
         },
+        float: {
+          '0%, 100%': { transform: 'translateY(0)' },
+          '50%': { transform: 'translateY(-10px)' },
+        },
+        'pulse-ring': {
+          '0%': { transform: 'scale(0.9)', opacity: '0.7' },
+          '100%': { transform: 'scale(1.6)', opacity: '0' },
+        },
+        shimmer: {
+          '0%': { backgroundPosition: '-200% 0' },
+          '100%': { backgroundPosition: '200% 0' },
+        },
+        'scroll-cue': {
+          '0%': { transform: 'translateY(0)', opacity: '1' },
+          '80%': { transform: 'translateY(14px)', opacity: '0' },
+          '100%': { transform: 'translateY(0)', opacity: '0' },
+        },
+        marquee: {
+          from: { transform: 'translateX(0)' },
+          to: { transform: 'translateX(-50%)' },
+        },
+        pop: {
+          '0%': { opacity: '0', transform: 'scale(0.85)' },
+          '70%': { opacity: '1', transform: 'scale(1.04)' },
+          '100%': { opacity: '1', transform: 'scale(1)' },
+        },
       },
       animation: {
         rise: 'rise var(--ui-enter) var(--ui-ease) both',
+        float: 'float 6s ease-in-out infinite',
+        'pulse-ring': 'pulse-ring 2s cubic-bezier(0.2, 0.6, 0.4, 1) infinite',
+        'spin-slow': 'spin 24s linear infinite',
+        shimmer: 'shimmer 6s linear infinite',
+        pop: 'pop 600ms var(--ui-ease) both',
+        marquee: 'marquee 40s linear infinite',
+        'scroll-cue': 'scroll-cue 1.6s ease-in-out infinite',
       },
     },
   },

@@ -1,6 +1,7 @@
 import type { Response } from 'express';
 import { env, features, isProd } from '../../config/env.js';
-import { sendMail, simpleHtml } from '../../integrations/mailer.js';
+import { sendMail } from '../../integrations/mailer.js';
+import { otpEmail } from '../../integrations/emailTemplates.js';
 import { sendOtpSms } from '../../integrations/sms.js';
 import { audit } from '../../lib/audit.js';
 import { prisma } from '../../lib/prisma.js';
@@ -45,15 +46,7 @@ export async function requestOtp(contact: Contact) {
   if (channel === 'phone') {
     delivered = await sendOtpSms(identifier, code, env.OTP_TTL_MIN);
   } else {
-    delivered = await sendMail({
-      to: identifier,
-      subject: `Your OHARA sign-in code: ${code}`,
-      text: `Your OHARA sign-in code is ${code}. It expires in ${env.OTP_TTL_MIN} minutes. If you did not ask for this, ignore this email.`,
-      html: simpleHtml('Your sign-in code', [
-        `Use this code to sign in to OHARA: ${code}`,
-        `It expires in ${env.OTP_TTL_MIN} minutes. If you did not ask for this, you can ignore this email.`,
-      ]),
-    });
+    delivered = await sendMail({ to: identifier, ...otpEmail(code, env.OTP_TTL_MIN) });
   }
   // A provider is set up but the send failed: say so, instead of leaving the person waiting for a code that never comes.
   // (Without any provider, in development, the code is printed to the console and that is expected.)

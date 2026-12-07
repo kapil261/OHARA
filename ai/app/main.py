@@ -7,6 +7,7 @@ from typing import Optional
 from fastapi import FastAPI, HTTPException, status, Security, Depends
 from fastapi.security import APIKeyHeader
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
 
 from app.config import (
     DEFAULT_SKILL,
@@ -36,6 +37,8 @@ from app.schemas import (
 from app.difficulty.elo import calculate_next_difficulty, difficulty_for_level
 from app.baseline.baseline import compute_baseline_stats
 from app.decline.detector import evaluate_decline
+from app.analysis.dashboard import build_dashboard
+from app import tts as tts_engine
 from app.analysis.engine import analyse
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s [%(levelname)s] %(name)s: %(message)s")
@@ -83,6 +86,19 @@ async def lifespan(app: FastAPI):
         "14-Day Median+EWMA Baseline | Personal Z-score Decline Detector"
     )
     logger.info("=" * 60)
+    # Warm the open-source voices in the background so the first spoken sentence is not delayed.
+    if os.getenv("TTS_PRELOAD", "1") == "1":
+        import threading
+
+        def _warm() -> None:
+            try:
+                tts_engine.preload()
+                tts_engine.synthesise("Hello", "en")
+                logger.info("Text-to-speech ready: Assamese, Hindi, English (Meta MMS-TTS)")
+            except Exception as e:  # speech libraries missing: /tts answers 503 and the app falls back
+                logger.warning("Text-to-speech not available: %s", e)
+
+        threading.Thread(target=_warm, daemon=True).start()
     yield
 
 
@@ -135,6 +151,8 @@ def version_info() -> VersionResponse:
             "baseline": f"{MIN_BASELINE_SAMPLES}-session Median Bootstrap + EWMA (alpha={DEFAULT_EWMA_ALPHA})",
             "decline": "Z-score Multi-day Persistence Filter (>=3 days, elder self-baseline)",
             "analysis": "Per-game personal baseline (median + spread), ability mapping, routine and inactivity analysis",
+            "analysis_dashboard": "Analysis plus day-by-day series, ability and adherence trends, period comparison and risk level",
+            "tts": "Open-source text-to-speech (Meta MMS-TTS): Assamese, Hindi, English",
         },
     )
 
@@ -289,3 +307,43 @@ def care_analysis(req: AnalysisRequest) -> dict:
     except Exception as e:
         logger.error(f"Error building analysis for patient {req.patientId}: {e}", exc_info=True)
         raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
+@app.post("/analysis/dashboard", dependencies=[Depends(verify_ml_key)], tags=["Analytics"])
+def care_analysis_dashboard(req: AnalysisRequest) -> dict:
+    """
+    Detailed analysis dashboard: everything /analysis returns, plus
+    - risk: stable / watch / attention, with the reasons
+    - kpis: score vs usual, reminder adherence, active days, minutes, sessions
+    - series: day-by-day accuracy, seconds per answer and score for every game
+    - abilityTrend: day-by-day score per ability
+    - adherenceTrend: reminders due / done / missed per day
+    - comparison: this period against the period of the same length before it
+    """
+    try:
+        return build_dashboard(req)
+    except Exception as e:
+        logger.error(f"Error building analysis dashboard for patient {req.patientId}: {e}", exc_info=True)
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=str(e))
+
+
+class TtsRequest(BaseModel):
+    text: str = Field(min_length=1, max_length=500)
+    language: str = Field(default="English", min_length=2, max_length=20)
+
+
+@app.post("/tts", dependencies=[Depends(verify_ml_key)], tags=["Voice"])
+def text_to_speech(req: TtsRequest) -> dict:
+    """
+    Speak a sentence in Assamese, Hindi or English with open-source Meta MMS-TTS models (offline, CPU).
+    Returns base64 WAV: { audioBase64, mimeType, sampleRate, language, model }.
+    """
+    try:
+        return tts_engine.synthesise(req.text, req.language)
+    except ValueError as e:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+    except tts_engine.TtsUnavailable as e:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(e))
+    except Exception as e:
+        logger.error(f"TTS failed for language {req.language}: {e}", exc_info=True)
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail="Speech failed")

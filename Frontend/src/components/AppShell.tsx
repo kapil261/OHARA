@@ -5,7 +5,7 @@ import { PATIENT, usePt } from '../i18n/patient';
 import { api } from '../lib/api';
 import type { Hue } from '../lib/models';
 import { stopSpeaking } from '../lib/voice';
-import { useAuthStore } from '../store/authStore';
+import { endOpenAs, useAuthStore } from '../store/authStore';
 import { useUiStore } from '../store/uiStore';
 import { Avatar, BrandMark, Icon } from './ui';
 
@@ -69,6 +69,8 @@ export const AppShell = ({
 
   const signOut = () => {
     stopSpeaking();
+    // Viewing as someone else: "Sign out" returns to the admin instead of signing the admin out.
+    if (useAuthStore.getState().openAs) return endOpenAs();
     // Revokes the refresh cookie; the in-memory token is dropped below either way.
     void api.post('/auth/logout').catch(() => {});
     clearAuth();

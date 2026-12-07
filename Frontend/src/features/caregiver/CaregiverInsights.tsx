@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from 'react';
+import { DetailedAnalysisButton } from '../analysis/AnalysisDashboard';
 import { Link } from 'react-router-dom';
 import { HUE, Icon, Page, PageHeader, Section } from '../../components/ui';
 import { errorMessage } from '../../lib/api';
@@ -50,6 +51,8 @@ export const CaregiverInsights = () => {
         title={`How ${who} is doing`}
         lead={`Every game is compared only with ${who}'s own usual. These are signals to talk about, not a diagnosis.`}
         actions={
+          <div className="flex flex-wrap items-center gap-2">
+          <DetailedAnalysisButton to="/caregiver/analysis" />
           <div role="radiogroup" aria-label="Period" className="flex gap-1 rounded-pill bg-ohara-sunken p-1">
             {([7, 14, 30] as const).map((r) => (
               <button
@@ -63,6 +66,7 @@ export const CaregiverInsights = () => {
                 {r} days
               </button>
             ))}
+          </div>
           </div>
         }
       />

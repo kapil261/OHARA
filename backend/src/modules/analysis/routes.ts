@@ -21,3 +21,10 @@ analysisRouter.get('/patients/:patientId/analysis', requireAuth, requireUser, re
   await requireConsent(req.access!.patientId, 'analytics');
   res.json(await analysisFor(req.access!.patientId, q.range as AnalysisRange));
 });
+
+/** The detailed analysis dashboard: everything above plus series, trends, period comparison and risk level. */
+analysisRouter.get('/patients/:patientId/analysis/dashboard', requireAuth, requireUser, requirePatientAccess('view'), async (req, res) => {
+  const q = parse(query, req.query);
+  await requireConsent(req.access!.patientId, 'analytics');
+  res.json(await analysisFor(req.access!.patientId, q.range as AnalysisRange, new Date(), 'dashboard'));
+});

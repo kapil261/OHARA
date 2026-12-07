@@ -77,6 +77,12 @@ const schema = z.object({
   MAX_SNOOZES: z.coerce.number().int().min(0).default(6),
   // Raise a "phone offline" alert after this many hours without contact.
   DEVICE_SILENT_HOURS: z.coerce.number().default(48),
+  // Elder's phone with no contact for this long during waking hours: alert the care team (Sensors tab).
+  // Team contacts shown in emails, e.g. "Name <a@b.com>, c@d.com". Kept in .env, never in the code.
+  TEAM_EMAILS: z.string().optional(),
+  // The one address behind the email's "Connect with us" button (not shown in the email).
+  CONTACT_EMAIL: z.string().optional(),
+  DEVICE_UNRESPONSIVE_MINUTES: z.coerce.number().int().min(5).max(24 * 60).default(40),
   // Inactivity alert: no game, reminder answer or SOS for this many waking hours -> alert the care team.
   INACTIVITY_HOURS: z.coerce.number().min(1).max(16).default(6),
   // Waking hours (patient's local time) during which inactivity is watched.
@@ -129,4 +135,6 @@ export const features = {
   bhashini: Boolean(env.BHASHINI_USER_ID && env.BHASHINI_API_KEY),
   ml: Boolean(env.ML_URL),
   sms: smsProvider !== null,
+  // Spoken Indian languages: Bhashini when configured, otherwise the open-source voices in the AI service.
+  tts: Boolean((env.BHASHINI_USER_ID && env.BHASHINI_API_KEY) || env.ML_URL),
 };

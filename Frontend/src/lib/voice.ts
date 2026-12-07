@@ -7,7 +7,8 @@ import { queryClient } from './queryClient';
  *
  * 1. A recorded family voice (playClip) always comes first where one exists.
  * 2. The browser's own voice (Web Speech API) when it has one for the language: instant and offline.
- * 3. Bhashini text-to-speech through the backend (/voice/tts) when the server has Bhashini keys.
+ * 3. Server text-to-speech (/voice/tts): Bhashini when the server has its keys, otherwise the open-source
+ *    Meta MMS-TTS voices (Assamese, Hindi, English) in the AI service.
  *    Most browsers have no Assamese voice, so without this Assamese text would be read by an English voice.
  * 4. Otherwise the English version of the sentence (opts.en) when the caller gave one, because an English voice
  *    reading Assamese or Hindi script is unintelligible; failing that, the closest browser voice.
@@ -28,7 +29,11 @@ const pickVoice = (code: string) => {
   return all.find((v) => v.lang === code) ?? all.find((v) => v.lang.startsWith(base)) ?? all.find((v) => v.lang === 'en-IN') ?? all.find((v) => v.lang.startsWith('en')) ?? null;
 };
 
-const bhashiniOn = () => !!queryClient.getQueryData<{ bhashini?: boolean }>(['features'])?.bhashini;
+// The server can speak Indian languages: Bhashini, or the open-source voices in the AI service (features.tts).
+const bhashiniOn = () => {
+  const f = queryClient.getQueryData<{ bhashini?: boolean; tts?: boolean }>(['features']);
+  return !!(f?.tts || f?.bhashini);
+};
 
 /** The server's feature list (same query as useFeatures). The patient screens do not load it otherwise. */
 const ensureFeatures = () =>
@@ -66,6 +71,24 @@ function playAudio(url: string, myTurn: number): Promise<boolean> {
   });
 }
 
+/**
+ * Chrome loads its voice list asynchronously: on the first call getVoices() is often empty, which made OHARA
+ * think there was no voice at all. Wait (briefly) for the list before choosing how to speak.
+ */
+let voicesLoaded: Promise<void> | null = null;
+const voicesReady = (): Promise<void> => {
+  if (!canSpeak() || voices().length) return Promise.resolve();
+  voicesLoaded ??= new Promise<void>((resolve) => {
+    const done = () => resolve();
+    window.speechSynthesis.addEventListener('voiceschanged', done, { once: true });
+    window.setTimeout(done, 1500);
+  });
+  return voicesLoaded;
+};
+
+// Chrome drops an utterance that is garbage-collected mid-sentence (no sound, no onend): keep a reference.
+let currentUtterance: SpeechSynthesisUtterance | null = null;
+
 function browserSpeak(text: string, lang: Lang, rate: number, codeOverride?: string): Promise<boolean> {
   return new Promise((resolve) => {
     if (!canSpeak()) return resolve(false);
@@ -78,9 +101,24 @@ function browserSpeak(text: string, lang: Lang, rate: number, codeOverride?: str
     if (v) u.voice = v;
     u.rate = rate;
     u.pitch = 1;
-    u.onend = () => resolve(true);
-    u.onerror = () => resolve(false);
-    synth.speak(u);
+    currentUtterance = u;
+    let finished = false;
+    const finish = (ok: boolean) => {
+      if (finished) return;
+      finished = true;
+      if (currentUtterance === u) currentUtterance = null;
+      resolve(ok);
+    };
+    u.onend = () => finish(true);
+    u.onerror = (e) => finish(e.error === 'interrupted' || e.error === 'canceled');
+    // Chrome bug: speak() straight after cancel() is often silent. Give the engine a moment first,
+    // and un-pause it (Chrome can leave the queue paused after a tab was in the background).
+    window.setTimeout(() => {
+      synth.resume();
+      synth.speak(u);
+    }, 80);
+    // Never leave the caller waiting if the engine goes quiet without an event (~15 chars per second, slow rate).
+    window.setTimeout(() => finish(synth.speaking), 4000 + (text.length / 12) * 1000);
   });
 }
 
@@ -108,6 +146,8 @@ async function bhashiniUrl(text: string, lang: Lang): Promise<string | null> {
 }
 
 async function say(text: string, lang: Lang, rate: number, myTurn: number, en?: string): Promise<boolean> {
+  await voicesReady();
+  if (myTurn !== turn) return false;
   if (hasBrowserVoice(lang)) return browserSpeak(text, lang, rate);
   await ensureFeatures();
   if (myTurn !== turn) return false;
@@ -180,6 +220,31 @@ export function playClip(url: string | undefined, fallbackText: string, opts: Sp
 // ---------- alarm bell ----------
 
 let audioCtx: AudioContext | null = null;
+/**
+ * Short game sounds: 'right' = two bright rising notes, 'gentle' = one soft low note (never a buzzer).
+ * Plays alongside the spoken praise or "try again".
+ */
+export function gameTone(kind: 'right' | 'gentle'): void {
+  const c = ctx();
+  if (!c) return;
+  void c.resume();
+  const notes = kind === 'right' ? [523.25, 783.99] : [392.0];
+  const start = c.currentTime + 0.02;
+  notes.forEach((f, i) => {
+    const t = start + i * 0.13;
+    const o = c.createOscillator();
+    const g = c.createGain();
+    o.type = kind === 'right' ? 'triangle' : 'sine';
+    o.frequency.value = f;
+    g.gain.setValueAtTime(0, t);
+    g.gain.linearRampToValueAtTime(kind === 'right' ? 0.18 : 0.1, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + (kind === 'right' ? 0.45 : 0.6));
+    o.connect(g).connect(c.destination);
+    o.start(t);
+    o.stop(t + 0.65);
+  });
+}
+
 const ctx = () => {
   if (typeof window === 'undefined' || !('AudioContext' in window)) return null;
   audioCtx ??= new AudioContext();

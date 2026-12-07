@@ -1,6 +1,7 @@
-import { createContext, useContext, useEffect, useRef, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { Icon, Page, TreeLines, TreeMark } from '../../components/ui';
+import { Guide, TeaHills, portraitUri } from '../../components/illustrations';
 import { sayPt, usePt, type PatientStrings } from '../../i18n/patient';
 import { stopSpeaking } from '../../lib/voice';
 import { recordSession } from '../../lib/data';
@@ -36,12 +37,26 @@ export const GameFrame = ({
   const p = usePt();
   const instruction = say(p);
   useEffect(() => {
-    const t = window.setTimeout(() => sayPt(say), 350);
+    // After the first round, wait for the spoken praise to finish before the next instruction.
+    const t = window.setTimeout(() => sayPt(say), step > 0 ? 1500 : 350);
     return () => {
       window.clearTimeout(t);
       stopSpeaking();
     };
   }, [instruction]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The guide smiles for a moment after each right answer (each new step).
+  const [happy, setHappy] = useState(false);
+  const prevStep = useRef(step);
+  useEffect(() => {
+    if (step > prevStep.current) {
+      setHappy(true);
+      const t = window.setTimeout(() => setHappy(false), 1600);
+      prevStep.current = step;
+      return () => window.clearTimeout(t);
+    }
+    prevStep.current = step;
+  }, [step]);
 
   return (
     <Page>
@@ -51,14 +66,19 @@ export const GameFrame = ({
         </Link>
         <LeafProgress step={step} total={total} />
       </header>
-      <section className="card flex animate-rise flex-col gap-2 p-6 sm:flex-row sm:items-center sm:gap-5">
-        <div className="min-w-0 flex-1">
-          <p className="eyebrow">{p.game[gameId].title}</p>
-          <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">{instruction}</h1>
+      <section className="relative animate-rise overflow-hidden rounded-2xl border border-ohara-line shadow-card">
+        <TeaHills className="absolute inset-0 h-full w-full" />
+        <div className="relative flex flex-col gap-4 p-5 sm:flex-row sm:items-end sm:justify-between sm:p-6">
+          <div className="min-w-0 flex-1">
+            <p className="eyebrow mb-3 inline-block rounded-pill bg-white/80 px-3 py-1 !text-ohara-ink">{p.game[gameId].title}</p>
+            <Guide mood={happy ? 'happy' : 'calm'}>
+              <h1 className="text-xl font-extrabold tracking-tight sm:text-2xl">{instruction}</h1>
+            </Guide>
+          </div>
+          <button type="button" className="btn-secondary shrink-0 bg-white" onClick={() => sayPt(say, { force: true })} aria-label={p.again}>
+            <Icon.Speaker className="h-7 w-7" /> {p.again}
+          </button>
         </div>
-        <button type="button" className="btn-secondary shrink-0" onClick={() => sayPt(say, { force: true })} aria-label={p.again}>
-          <Icon.Speaker className="h-7 w-7" /> {p.again}
-        </button>
       </section>
       {children}
     </Page>
@@ -101,8 +121,12 @@ export const WinScreen = ({ gameId, stats, onAgain }: { gameId: string; stats: S
     <Page>
       <section className="relative flex animate-rise flex-col items-center gap-6 overflow-hidden rounded-2xl bg-ohara-ind px-6 py-14 text-center text-white">
         <TreeLines className="absolute inset-0 h-full w-full text-white/10" />
-        <span className="relative grid h-32 w-32 place-items-center rounded-pill bg-white/15 text-ohara-lime">
-          <TreeMark className="h-20 w-20" />
+        <span className="relative">
+          <span className="absolute inset-0 animate-pulse-ring rounded-pill bg-ohara-lime/40" aria-hidden="true" />
+          <img src={portraitUri('OHARA guide Mira', 'amber')} alt="" className="relative h-32 w-32 animate-pop rounded-pill border-4 border-white shadow-lift" draggable={false} />
+          <span className="absolute -bottom-2 -right-2 grid h-12 w-12 place-items-center rounded-pill bg-ohara-lime text-ohara-night shadow-lift">
+            <TreeMark className="h-8 w-8" />
+          </span>
         </span>
         <div className="relative">
           <h1 className="text-4xl font-extrabold tracking-tight">{p.youDidIt} 🌿</h1>

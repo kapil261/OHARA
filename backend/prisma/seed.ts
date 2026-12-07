@@ -198,6 +198,11 @@ async function main() {
   const doctor = await user('dr.bora@example.com', 'Dr. Anil Bora', 'HEALTH_WORKER');
   const asha = await user('mousumi@example.com', 'Mousumi Das', 'HEALTH_WORKER');
 
+  // Team admins from ADMIN_EMAILS in .env (comma-separated), so real addresses never live in the code.
+  for (const email of (process.env.ADMIN_EMAILS ?? '').split(',').map((e) => e.trim().toLowerCase()).filter((e) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e))) {
+    await prisma.user.create({ data: { email, role: 'ADMIN' } });
+  }
+
   // --- Bina, the main demo patient ---
   const bina = await prisma.patient.create({
     data: { displayName: 'Bina', fullName: 'Bina Kalita', age: 72, place: 'Jorhat, Assam', language: 'Assamese', timezone: TZ },

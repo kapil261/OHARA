@@ -10,8 +10,9 @@ export interface TokenPayload {
   patientId: string | null;
 }
 
-export function signAccessToken(payload: TokenPayload): string {
-  const expiresIn = (payload.kind === 'device' ? `${env.DEVICE_TOKEN_DAYS}d` : env.ACCESS_TOKEN_TTL) as SignOptions['expiresIn'];
+/** `ttl` overrides the default lifetime, e.g. '2h' for an admin's "Open as" session. */
+export function signAccessToken(payload: TokenPayload, ttl?: string): string {
+  const expiresIn = (ttl ?? (payload.kind === 'device' ? `${env.DEVICE_TOKEN_DAYS}d` : env.ACCESS_TOKEN_TTL)) as SignOptions['expiresIn'];
   return jwt.sign(payload, env.JWT_SECRET, { expiresIn, issuer: 'ohara' });
 }
 

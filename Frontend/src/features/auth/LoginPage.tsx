@@ -1,10 +1,11 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { Navigate, useNavigate, useLocation } from 'react-router-dom';
 import { BigButton, BrandMark, Icon, TreeLines, TreeMark } from '../../components/ui';
 import { api, errorMessage, queries } from '../../lib/api';
 import { homeFor } from '../../app/AppGate';
 import { useAuthStore } from '../../store/authStore';
+import { useMe } from '../../lib/queries';
 import type { MeResponse } from '../../types';
 
 type Mode = 'email' | 'phone' | 'device';
@@ -31,6 +32,8 @@ export const LoginPage = () => {
   const [loading, setLoading] = useState(false);
 
   const next = params.get('next');
+  // Already signed in (valid session cookie, paired phone or admin "Open as")? Skip the form.
+  const signedIn = useMe(true);
   const contact = mode === 'phone' ? { phone: phone.trim() } : { email: email.trim() };
   const shownContact = mode === 'phone' ? phone.trim() : email.trim();
 
@@ -99,16 +102,22 @@ export const LoginPage = () => {
     }
   };
 
-  const tabs: [Mode, string][] = [
-    ['email', 'Email'],
-    ['phone', 'Mobile'],
-    ['device', "Elder's phone"],
+  if (signedIn.data) {
+    const home = homeFor(signedIn.data.role);
+    return <Navigate to={next && next.startsWith(home) ? next : signedIn.data.onboardingCompleted ? home : '/onboarding'} replace />;
+  }
+
+  // [mode, label, short label for narrow phones]
+  const tabs: [Mode, string, string][] = [
+    ['email', 'Email', 'Email'],
+    ['phone', 'Mobile', 'Mobile'],
+    ['device', "Elder's phone", 'Elder'],
   ];
 
   return (
-    <div data-size="elder" className="flex min-h-screen bg-ohara-bg">
+    <div data-size="elder" className="flex min-h-screen w-full overflow-x-hidden bg-ohara-bg">
       {/* Brand panel (Hawkr's near-black rail) — hidden on phones */}
-      <aside className="relative hidden w-[44%] max-w-xl flex-col justify-between overflow-hidden bg-ohara-night p-10 text-white lg:flex">
+      <aside className="relative hidden w-[44%] max-w-xl shrink-0 flex-col justify-between gap-8 overflow-hidden bg-ohara-night p-10 text-white lg:flex">
         <div aria-hidden="true" className="pointer-events-none absolute -bottom-24 -left-24 h-96 w-96 rounded-pill bg-ohara-ind/60 blur-3xl" />
         <div aria-hidden="true" className="pointer-events-none absolute right-10 top-1/3 h-40 w-40 rounded-pill bg-ohara-lime/20 blur-3xl" />
         <TreeLines className="absolute bottom-24 right-0 h-[46%] w-full text-ohara-lime/20" />
@@ -135,22 +144,23 @@ export const LoginPage = () => {
       </aside>
 
       {/* Form */}
-      <main className="flex flex-1 items-center justify-center overflow-y-auto p-4 sm:p-8">
-        <div className="card w-full max-w-md animate-rise p-6 sm:p-8">
+      <main className="flex min-w-0 flex-1 items-center justify-center overflow-y-auto px-4 py-6 sm:p-8">
+        <div className="card w-full min-w-0 max-w-md animate-rise p-5 sm:p-8">
           <div className="mb-6 lg:hidden">
             <BrandMark />
           </div>
           <div role="tablist" aria-label="How to sign in" className="mb-6 grid grid-cols-3 gap-1 rounded-pill bg-ohara-sunken p-1">
-            {tabs.map(([m, label]) => (
+            {tabs.map(([m, label, short]) => (
               <button
                 key={m}
                 type="button"
                 role="tab"
                 aria-selected={mode === m}
                 onClick={() => switchMode(m)}
-                className={`rounded-pill px-3 py-2 text-sm font-semibold transition-colors ${mode === m ? 'bg-ohara-surface text-ohara-ink shadow-card' : 'text-ohara-muted hover:text-ohara-ink'}`}
+                className={`min-w-0 truncate whitespace-nowrap rounded-pill px-2 py-2 text-sm font-semibold transition-colors ${mode === m ? 'bg-ohara-surface text-ohara-ink shadow-card' : 'text-ohara-muted hover:text-ohara-ink'}`}
               >
-                {label}
+                <span className="sm:hidden">{short}</span>
+                <span className="hidden sm:inline">{label}</span>
               </button>
             ))}
           </div>
@@ -243,6 +253,10 @@ export const LoginPage = () => {
           <p className="mt-4 flex items-center gap-2 text-sm text-ohara-muted">
             <Icon.Shield className="h-5 w-5 shrink-0" />
             Your data is kept private and only shared with your care team.
+          </p>
+          <p className="mt-4 border-t border-ohara-line pt-4 text-center text-sm text-ohara-muted">
+            <a href="/" className="font-semibold text-ohara-ind-ink no-underline hover:underline">About OHARA</a> · Created by{' '}
+            <a href="/#team" className="font-semibold text-ohara-ind-ink no-underline hover:underline">Team Last of Us</a>
           </p>
         </div>
       </main>

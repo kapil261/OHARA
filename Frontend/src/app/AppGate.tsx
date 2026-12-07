@@ -3,7 +3,7 @@ import { Navigate, Outlet, useLocation, useOutletContext } from 'react-router-do
 import { isApiError } from '../lib/api';
 import { useMe } from '../lib/queries';
 import { FullPageLoader, Door } from '../components/ui';
-import { useAuthStore } from '../store/authStore';
+import { endOpenAs, useAuthStore } from '../store/authStore';
 import { settingsFromPatient, useUiStore } from '../store/uiStore';
 
 export const ONBOARDING_PATH = '/onboarding';
@@ -57,6 +57,11 @@ export const AppGate = () => {
   if (me.isError) {
     const err = me.error;
     if (isApiError(err) && (err.code === 'UNAUTHENTICATED' || err.status === 401)) {
+      // An admin's "Open as" session ran out: go back to the admin's own session.
+      if (useAuthStore.getState().openAs) {
+        endOpenAs();
+        return <FullPageLoader />;
+      }
       // A phone that was unpaired by the family: forget its token so it can be paired again.
       if (useAuthStore.getState().isDevice) useAuthStore.getState().clearAuth();
       const next = location.pathname + location.search;
@@ -103,6 +108,12 @@ export const AppGate = () => {
     default:
       return <Navigate to={LOGIN_PATH} replace />;
   }
+};
+
+/** "/" and unknown addresses: signed-in users go to their own home screen (AppGate sends everyone else to /login). */
+export const HomeRedirect = () => {
+  const me = useOutletContext<import('../types').MeResponse | undefined>();
+  return <Navigate to={me ? HOME_PATH(me.role) : LOGIN_PATH} replace />;
 };
 
 /** The /api/me payload for pages rendered inside AppGate. */

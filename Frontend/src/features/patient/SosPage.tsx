@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useT } from '../../i18n/strings';
 import { Link } from 'react-router-dom';
 import { Avatar, HoldToConfirm, Icon } from '../../components/ui';
 import { useConsentStatus, useTeam } from '../../lib/live';
@@ -14,6 +15,7 @@ export const SosPage = () => {
   const [failed, setFailed] = useState(false);
   const consent = useConsentStatus();
   const p = usePt();
+  const str = useT();
   // Say what to do (the elder may not read), and confirm out loud once help was called.
   useEffect(() => {
     const t = window.setTimeout(() => sayPt((s) => (sent ? s.sosSentSpeech : s.sosSpeech)), 300);
@@ -72,6 +74,29 @@ export const SosPage = () => {
             </li>
           ))}
         </ul>
+        {/* India's public emergency lines: always available, no personal numbers on the elder's phone. */}
+        <div className="flex flex-col gap-2">
+          <p className="text-center text-base font-semibold text-ohara-muted">{str.emergencyNumbers}</p>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            {(
+              [
+                ['112', str.emergency112],
+                ['108', str.ambulance108],
+                ['14567', str.elderline],
+              ] as const
+            ).map(([n, label]) => (
+              <a key={n} href={`tel:${n}`} className="flex items-center gap-3 rounded-xl bg-ohara-surface p-4 text-ohara-ink no-underline shadow-card hover:shadow-lift">
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-pill bg-ohara-cri text-white">
+                  <Icon.Phone className="h-6 w-6" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block text-2xl font-extrabold tracking-tight">{n}</span>
+                  <span className="block truncate text-sm text-ohara-muted">{label}</span>
+                </span>
+              </a>
+            ))}
+          </div>
+        </div>
         <div className="flex flex-wrap items-center justify-center gap-3">
           <span className="inline-flex items-center gap-2 rounded-pill bg-ohara-surface/70 px-4 py-2 text-sm font-medium text-ohara-muted">
             <Icon.Wifi className="h-5 w-5" /> {p.needsInternet}

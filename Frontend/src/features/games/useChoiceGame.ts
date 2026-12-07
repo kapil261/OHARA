@@ -1,5 +1,6 @@
 import { useCallback, useState } from 'react';
-import { speak } from '../../lib/voice';
+import { gameTone } from '../../lib/voice';
+import { praise, tryAgain } from './feedback';
 import { createChoiceGame, type ChoiceStep, type Game, type Round, type SessionStats } from './engine';
 
 /** Drives a choice game: current round, gentle hint state, and the finish. */
@@ -19,13 +20,16 @@ export function useChoiceGame(id: string, build: () => { steps: ChoiceStep[]; ro
   const answer = (choice: string) => {
     const res = state.game.answer(state.round.id, choice);
     if (!res.correct) {
-      if (res.hint) {
-        setHint(res.hint);
-        speak(res.hint, { en: res.hintEn });
-      }
+      // Wrong: a soft tone and a kind "try again", with the hint read out when there is one.
+      gameTone('gentle');
+      tryAgain(res.hint, res.hintEn);
+      if (res.hint) setHint(res.hint);
       setDimmed((d) => [...d, choice]);
       return;
     }
+    // Right: a bright tone and a word of praise (the win screen speaks its own line at the end).
+    gameTone('right');
+    if (!res.done) praise();
     onCorrect?.(choice);
     setHint(null);
     setDimmed([]);

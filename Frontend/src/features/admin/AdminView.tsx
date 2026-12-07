@@ -9,16 +9,20 @@ import { useFeatures } from '../../lib/live';
 import type { MeResponse } from '../../types';
 import { Notice } from '../caregiver/caregiver-ui';
 
-/** Admin: every patient (same list health workers see, unfiltered) and the regional culture packs phones download. */
+/** Admin: overview, every patient and account (with "Open as"), culture packs and server status. */
 export const AdminLayout = () => {
   const me = useOutletContext<MeResponse>();
   return (
     <AppShell
       user={{ name: me.displayName ?? 'Admin', role: 'Admin', hue: 'teal' }}
       nav={[
-        { to: '/admin', label: 'Patients', icon: <Icon.Users />, end: true },
+        { to: '/admin', label: 'Overview', icon: <Icon.Grid />, end: true },
+        { to: '/admin/patients', label: 'Patients', icon: <Icon.Heart /> },
+        { to: '/admin/caregivers', label: 'Caregivers', icon: <Icon.Users /> },
+        { to: '/admin/health-workers', label: 'Health workers', icon: <Icon.Shield /> },
+        { to: '/admin/admins', label: 'Admins', icon: <Icon.Gear /> },
         { to: '/admin/content', label: 'Culture packs', icon: <Icon.Leaf /> },
-        { to: '/admin/system', label: 'System', icon: <Icon.Gear /> },
+        { to: '/admin/system', label: 'System', icon: <Icon.Wifi /> },
       ]}
     >
       <Outlet context={me} />
@@ -204,7 +208,8 @@ export const AdminSystem = () => {
     ['sms', 'SMS', 'SMSGATE_USERNAME / SMSGATE_PASSWORD (your Android phone) or MSG91_*'],
     ['push', 'Push notifications', 'VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY (npm run vapid:keys)'],
     ['cloudinary', 'Photo & voice uploads', 'CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET'],
-    ['bhashini', 'Bhashini voice', 'BHASHINI_USER_ID, BHASHINI_API_KEY'],
+    ['tts', 'Indian-language speech', 'Open-source voices in the AI service (ML_URL), or Bhashini keys'],
+    ['bhashini', 'Bhashini (optional)', 'BHASHINI_USER_ID, BHASHINI_API_KEY'],
     ['ml', 'AI service', 'ML_URL, ML_API_KEY'],
   ];
   return (

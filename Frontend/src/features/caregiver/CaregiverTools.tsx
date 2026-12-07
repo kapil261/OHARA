@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { DetailedAnalysisButton } from '../analysis/AnalysisDashboard';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { FamilyPhoto, HUE, Icon, Page, PageHeader, Section, TreeMark } from '../../components/ui';
 import { api, downloadFile, errorMessage } from '../../lib/api';
@@ -736,7 +737,10 @@ const ReportAnalysis = () => {
   return (
     <section className="flex flex-col gap-5 print:break-before-page">
       <div>
-        <h2 className="text-lg font-bold">Care analysis</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-bold">Care analysis</h2>
+          <DetailedAnalysisButton to="/caregiver/analysis" className="print:hidden" />
+        </div>
         <p className="mt-1 text-ohara-muted">{a.overall.headline}</p>
       </div>
       <div className="grid grid-cols-1 gap-6 sm:grid-cols-2">
@@ -970,7 +974,7 @@ const Privacy = () => {
               onClick={async () => {
                 try {
                   await deletePatient();
-                  navigate('/', { replace: true });
+                  navigate('/login', { replace: true });
                 } catch (e) {
                   setError(errorMessage(e));
                 }

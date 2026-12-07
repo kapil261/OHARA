@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import type { FamilyMember, Hue } from '../lib/models';
+import { portraitUri } from './illustrations';
 
 /* ------------------------------------------------------------------ */
 /* Brand                                                               */
@@ -83,23 +84,23 @@ export const initials = (name: string) =>
     .join('')
     .toUpperCase();
 
+/** A person's illustrated portrait (the same face every time for the same name), on their colour. */
 export const Avatar = ({ name, hue = 'violet', size = 'md' }: { name: string; hue?: Hue; size?: 'sm' | 'md' | 'lg' }) => {
-  const dim = { sm: 'h-8 w-8 text-xs', md: 'h-11 w-11 text-sm', lg: 'h-16 w-16 text-lg' }[size];
+  const dim = { sm: 'h-8 w-8', md: 'h-11 w-11', lg: 'h-16 w-16' }[size];
   return (
-    <span className={`grid shrink-0 place-items-center rounded-pill font-bold ${dim} ${HUE[hue].soft}`} aria-hidden="true">
-      {initials(name)}
+    <span className={`relative shrink-0 overflow-hidden rounded-pill ${dim} ${HUE[hue].soft}`} aria-hidden="true" title={name}>
+      <img src={portraitUri(name || '?', hue)} alt="" className="h-full w-full object-cover" draggable={false} />
     </span>
   );
 };
 
-/** A family member's picture: their photo if the caregiver added one, otherwise a warm initial tile. */
+/** A family member's picture: their photo if the caregiver added one, otherwise an illustrated portrait. */
 export const FamilyPhoto = ({ m, className = '', letter = 'text-5xl' }: { m: Pick<FamilyMember, 'name' | 'hue' | 'photo'>; className?: string; letter?: string }) =>
   m.photo ? (
     <img src={m.photo} alt={m.name} className={`object-cover ${className}`} />
   ) : (
-    <span className={`grid place-items-center bg-gradient-to-br font-extrabold text-white ${HUE[m.hue].ring} ${letter} ${className}`} aria-hidden="true">
-      {m.name[0]}
-    </span>
+    // No photo yet: an illustrated portrait instead of a bare letter (`letter` kept for callers' sizing).
+    <img src={portraitUri(m.name, m.hue)} alt={m.name} data-size={letter} className={`object-cover ${className}`} draggable={false} />
   );
 
 /* ------------------------------------------------------------------ */
