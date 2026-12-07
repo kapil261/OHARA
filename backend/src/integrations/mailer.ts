@@ -48,8 +48,8 @@ export interface Mail {
 }
 
 /**
- * Send an email. Without SMTP configured (local dev only; production refuses to start)
- * the message is printed to the console instead, so OTP codes and alerts are still visible.
+ * Send an email. Outside production it is also printed to the console, so OTP codes and alerts are visible
+ * without a real inbox (production refuses to start without SMTP).
  * Message contents are never logged in production.
  * Returns true when it was handed to SMTP.
  */
