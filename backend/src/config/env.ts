@@ -93,7 +93,7 @@ const schema = z.object({
   // Days a deleted patient can be restored before everything is purged.
   DELETE_GRACE_DAYS: z.coerce.number().default(30),
   ENABLE_JOBS: bool(true),
-  LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).optional(),
+  LOG_LEVEL: z.preprocess((v) => (v === '' ? undefined : v), z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).optional()),
 });
 
 const parsed = schema.safeParse(process.env);
